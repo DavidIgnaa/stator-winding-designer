@@ -38,7 +38,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <div class="w">
 <h1>Stator Winding Designer</h1>
 <p style="margin:0;font-size:13px">Desarrollado por <b>David Olivares Marín</b></p>
-<p class="mut">Diseño, rebobinado y visualización 3D de estatores de inducción. <span id="src">Los valores iniciales son un ejemplo inventado.</span></p>
+<p class="mut">Diseño, rebobinado y visualización 3D de estatores trifásicos. <span id="src">Los valores iniciales son un ejemplo inventado.</span></p>
 <div class="bar" id="modes"><button data-m="dis" class="on">Diseñar motor</button><button data-m="reb">Rebobinar motor</button><button data-m="ej">Ejemplos</button></div>
 <div class="bar" id="tabs"><button data-t="datos" class="on">Datos</button><button data-t="t3d">3D</button><button data-t="wind">Animación</button><button data-t="esq">Esquema</button><button data-t="con">Conexiones</button><button data-t="res">Resultados</button><button data-t="guia">Guía</button></div>
 
@@ -61,7 +61,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <label>Vías en paralelo a<select id="a"></select></label>
 <label>Largo medio de espira (m), 0 = estimar<input id="mlt" type="number" value="0" step="0.01"></label>
 </div>
-<div id="fDis"><h3>Objetivo de diseño</h3><div class="g">
+<div id="fDis"><h3>Objetivo de diseño</h3><p class="mut">El devanado sirve para máquinas trifásicas de inducción o síncronas con devanado distribuido. Los valores sugeridos de B, rendimiento y cos φ corresponden a motores de inducción: cámbielos para otra máquina.</p><div class="g">
 <label>Potencia útil (kW)<input id="Pk" type="number" value="2.2" step="0.1"></label>
 <label>Rendimiento η (estimado)<input id="eta" type="number" value="0.84" step="0.01"></label>
 <label>cos φ (estimado)<input id="fp" type="number" value="0.8" step="0.01"></label>
@@ -86,7 +86,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 
 <section class="tab card hide" id="ej">
 <h2>Ejemplos por potencia y polos</h2>
-<p class="mut">Elija una combinación y cárguela. Son prediseños calculados por esta herramienta a 50 Hz, no motores de catálogo: no los use para fabricar ni para rebobinar un motor real.</p>
+<p class="mut">Elija una combinación y cárguela. Son prediseños de motores de inducción calculados por esta herramienta a 50 Hz, no motores de catálogo: no los use para fabricar ni para rebobinar un motor real.</p>
 <h3>Potencia útil</h3><div class="bar" id="eP"></div>
 <h3>Número de polos</h3><div class="bar" id="eQ"></div>
 <h3>Número de ranuras</h3><div class="bar" id="eZ"></div><p class="mut" id="eZn"></p>
@@ -184,7 +184,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <tr><td>Diámetro con esmalte</td><td><a href="https://www.farnell.com/datasheets/1876784.pdf">Hoja de datos Farnell</a></td></tr>
 <tr><td>AWG y cobre</td><td><a href="https://store.astm.org/standards/b258">ASTM B258</a>, <a href="https://cdn.standards.iteh.ai/samples/15766/78dba3acd32746fab3b48af4df029579/ASTM-B193-00.pdf">B193 (muestra, 2000)</a></td></tr></table>
 <p><b>Sin confirmar o supuesto propio:</b> rango de B para 2 polos y límite inferior para 4 polos; cos φ y carga lineal de los ejemplos; esmalte en hilos de más de 1,5 mm; se toma E igual a la tensión de fase, por lo que B real es algo menor.</p>
-<p class="mut">No calcula calentamiento, par, corriente en vacío ni saturación de dientes. Varias normas son de pago y se consultaron por fuentes secundarias.</p></details>
+<p class="mut">No cubre devanados concentrados (una bobina por diente), comunes en motores de imanes permanentes. No calcula calentamiento, par, corriente en vacío ni saturación de dientes. Varias normas son de pago y se consultaron por fuentes secundarias.</p></details>
 </section>
 </div>
 
