@@ -32,6 +32,9 @@ details{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:
 .st{font-family:ui-monospace,monospace;font-size:12.5px;overflow-wrap:anywhere}
 textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
 #ej .bar{flex-wrap:wrap}
+#axial svg,#star svg,#starSum svg{width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+#axial .neg{display:none}#axial .rA .sA .pos,#axial .rB .sB .pos,#axial .rC .sC .pos{display:none}#axial .rA .sA .neg,#axial .rB .sB .neg,#axial .rC .sC .neg{display:inline}
+#axial .hit,#star .hit{fill:transparent;cursor:pointer;outline:none}#axial .hit:focus-visible,#star .hit:focus-visible{stroke:var(--ink);stroke-width:2}
 </style>
 </head>
 <body>
@@ -127,9 +130,24 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 </section>
 
 <section class="tab card hide" id="esq">
-<h2>Esquema desarrollado</h2>
+<h2>Esquemas del devanado</h2>
 <div class="bar" id="ph2"><button data-p="all" class="on">3 fases</button><button data-p="A">Fase U</button><button data-p="B">Fase V</button><button data-p="C">Fase W</button></div>
-<p class="mut">El estator cortado y estirado. Línea continua: lado de ida (en doble capa distribuida, la capa superior). Línea punteada: lado de retorno. La flecha indica el sentido de referencia. Deslice hacia los lados.</p>
+<h3>Vista axial</h3>
+<p class="mut">El estator visto de frente, desde el lado de conexiones. ⊗ la corriente entra (se aleja de usted), ⊙ sale. Toque una ranura para ver sus bobinas.</p>
+<div id="axial"></div>
+<div class="bar" style="flex-wrap:wrap"><button id="axLink" class="on">Puentes y bornes</button><button id="axRot">Girar polos N/S</button><button id="axClr">Quitar selección</button></div>
+<p class="mut" id="axHint"></p>
+<div class="out" id="axInfo" aria-live="polite"></div>
+<h3>Estrella de ranuras</h3>
+<p class="mut">Cada flecha es la tensión de una bobina, numerada por la ranura donde empieza y dibujada en su ángulo eléctrico. Toque una flecha para ver esa ranura en la vista axial.</p>
+<div id="star"></div>
+<div id="starSum"></div>
+<div class="out" id="starK"></div>
+<details><summary>Cómo leer la estrella</summary><p>Los seis sectores de 60° reparten las bobinas entre fases y polaridades: así se decide a qué fase pertenece cada una. Varios números en una flecha son bobinas con la misma fase eléctrica.</p><p>Abajo se suman las flechas de una fase, con las de polaridad − giradas 180°. Como no están alineadas, el resultado es más corto que la suma directa. Esa razón es kd. Al multiplicarla por kp, el factor de paso, se obtiene kw.</p></details>
+<h3>Esquema desarrollado</h3>
+<p class="mut">El estator cortado y estirado. Línea continua: lado de ida (en doble capa distribuida, la capa superior). Línea punteada: lado de retorno. La flecha indica el sentido de referencia: hacia arriba equivale a ⊗ en la vista axial. Deslice hacia los lados.</p>
+<div class="bar" id="devM"><button data-d="u" class="on">Bobinas unidas</button><button data-d="l">Puntas libres</button></div>
+<p class="mut" id="devH"></p>
 <div class="scroll" id="dev"></div>
 <h3>Tabla de bobinas</h3><div style="max-height:320px;overflow:auto" id="tbl"></div>
 </section>
@@ -190,7 +208,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <tr><td>Lados en espera al insertar</td><td><a href="https://www.scribd.com/document/807775071/Lesson-8-Rewinding-of-Three-Phase-Motor-1">Guía de rebobinado trifásico</a>: suele dejar uno o dos más que el paso</td></tr>
 <tr><td>Cambio de tensión y frecuencia</td><td><a href="https://www.scribd.com/document/360559084/EASA-AC-Redesign-Manual-V-0214-0815-pdf">EASA, manual de rediseño CA</a> (extracto)</td></tr>
 <tr><td>Factor kw en concentrado (12/10: 0,933; 12/8: 0,866; simple capa 12/10: 0,966)</td><td><a href="https://www.researchgate.net/publication/4289947_Guidelines_for_Designing_Concentrated_Winding_Fractional_Slot_Permanent_Magnet_Machines">Guía de diseño con devanado concentrado</a>, <a href="https://www.diva-portal.org/smash/get/diva2:332/FULLTEXT01.pdf">tesis KTH</a></td></tr>
-<tr><td>Condición de equilibrio y fuerza radial</td><td><a href="https://www.diva-portal.org/smash/get/diva2:835253/FULLTEXT01.pdf">Tesis KTH, estrella de ranuras</a></td></tr>
+<tr><td>Condición de equilibrio, estrella de ranuras y fuerza radial</td><td><a href="https://www.diva-portal.org/smash/get/diva2:835253/FULLTEXT01.pdf">Tesis KTH, estrella de ranuras</a></td></tr>
 <tr><td>Bornes estrella y triángulo</td><td><a href="https://www.manualslib.com/manual/1957606/Siemens-1lg0.html?page=8">Manual Siemens 1LG0</a></td></tr>
 <tr><td>Diámetro con esmalte</td><td><a href="https://www.farnell.com/datasheets/1876784.pdf">Hoja de datos Farnell</a></td></tr>
 <tr><td>AWG y cobre</td><td><a href="https://store.astm.org/standards/b258">ASTM B258</a>, <a href="https://cdn.standards.iteh.ai/samples/15766/78dba3acd32746fab3b48af4df029579/ASTM-B193-00.pdf">B193 (muestra, 2000)</a></td></tr></table>
@@ -319,19 +337,140 @@ function texts(){
 
 /* ---------- esquema desarrollado ---------- */
 const shown=h=>phase==='all'||phase===h;
+let devJoin=true;
 function dev(){
-  const r=S,C=r.conc,w=C?44:22,W=r.Z*w+30,top=C?64:40,bot=C?232:250,mid=C?21:10,o1=C?6:-3;
-  let s=`<svg width="${W}" height="300" viewBox="0 0 ${W} 300"><defs><clipPath id="cl"><rect x="8" y="0" width="${r.Z*w+14}" height="300"/></clipPath></defs>`;
-  for(let i=0;i<r.Z;i++)s+=`<rect x="${15+i*w+(C?6:3)}" y="90" width="${C?30:14}" height="110" fill="var(--soft)"/><text x="${15+i*w+mid}" y="24" text-anchor="middle">${i+1}</text>`;
-  s+='<g clip-path="url(#cl)" fill="none">';
+  axial();const r=S,C=r.conc,w=C?44:22,W=r.Z*w+40,top=C?64:40,bot=C?232:250,mid=C?21:10,o1=C?6:-3,yL=devJoin?262:270;
+  const X1=c=>15+c.s*w+mid+o1,lead=([c,E])=>X1(c)+(E==='P'?-3:4);
+  let body='',H=300;
+  for(let i=0;i<r.Z;i++)body+=`<rect x="${15+i*w+(C?6:3)}" y="90" width="${C?30:14}" height="110" fill="var(--soft)"/><text x="${15+i*w+mid}" y="24" text-anchor="middle">${i+1}</text>`;
+  body+='<g clip-path="url(#cl)" fill="none">';
   r.coils.filter(c=>shown(c.ph)).forEach(c=>{const col=`var(--${c.ph})`;
-    for(const off of [0,-r.Z*w]){const x1=15+c.s*w+mid+o1+off,x2=x1+r.y*w-2*o1,m=(x1+x2)/2,d=c.pol>0?-5:5;
-      s+=`<g stroke="${col}" stroke-width="1.8"><path d="M${x1-3} 270V230L${x1} 200V90L${m} ${top}L${x2} 90"/><path d="M${x2} 90V200" stroke-dasharray="5 3"/><path d="M${x2} 200L${m} ${bot}L${x1+4} 225V270"/><path d="M${x1-4} ${115+d}L${x1} ${115-d}L${x1+4} ${115+d}"/></g>`}});
-  s+='</g>';
-  r.coils.filter(c=>shown(c.ph)&&c.g.coils[0]===c).forEach(c=>s+=`<text x="${15+c.s*w+mid+o1}" y="${286+(c.ph==='B'?11:0)}" style="fill:var(--${c.ph})">${c.g.id}${c.g.pol>0?'+':'−'}</text>`);
-  $('dev').innerHTML=s+'</svg>';
+    for(const off of [0,-r.Z*w]){const x1=X1(c)+off,x2=x1+r.y*w-2*o1,m=(x1+x2)/2,d=c.pol>0?5:-5;
+      body+=`<g stroke="${col}" stroke-width="1.8"><path d="M${x1-3} ${yL}V230L${x1} 200V90L${m} ${top}L${x2} 90"/><path d="M${x2} 90V200" stroke-dasharray="5 3"/><path d="M${x2} 200L${m} ${bot}L${x1+4} 225V${yL}"/><path d="M${x1-4} ${115+d}L${x1} ${115-d}L${x1+4} ${115+d}"/></g>`}});
+  body+='</g>';
+  const heads=r.coils.filter(c=>shown(c.ph)&&c.g.coils[0]===c),tag=(c,y)=>`<text x="${X1(c)}" y="${y}" style="fill:var(--${c.ph})">${c.g.id}${c.g.pol>0?'+':'−'}</text>`;
+  if(!devJoin)heads.forEach(c=>body+=tag(c,286+(c.ph==='B'?11:0)));
+  else{
+    heads.forEach((c,i)=>body+=tag(c,i%2?10:-2));
+    // conductores de unión: tramos horizontales en carriles que no se superponen
+    const nets=[],ends=[];
+    PH.filter(shown).forEach(h=>{const K=conns(r,h),used={};
+      r.groups[h].forEach(g=>g.coils.slice(1).forEach((c,i)=>nets.push({h,a:lead([g.coils[i],'F']),b:lead([c,'P']),w:1.6})));
+      K.js.forEach(([x,y])=>nets.push({h,a:lead(x),b:lead(y),w:2.2,j:1}));
+      [K.A[0],K.B[0]].forEach((x,i)=>ends.push({h,x:lead(x),t:NAME[h]+(i+1)}))});
+    nets.sort((p,q)=>(p.j||0)-(q.j||0)||Math.abs(p.a-p.b)-Math.abs(q.a-q.b));
+    const lanes=[];nets.forEach(n=>{const lo=Math.min(n.a,n.b)-4,hi=Math.max(n.a,n.b)+4;let k=0;while(lanes[k]&&lanes[k].some(([l,g])=>lo<g&&hi>l))k++;(lanes[k]=lanes[k]||[]).push([lo,hi]);n.k=k});
+    const Y=k=>yL+8+k*9,yT=Y(lanes.length)+10,cnt={};
+    nets.forEach(n=>{for(const x of [n.a,n.b])cnt[x]=(cnt[x]||0)+1;body+=`<path d="M${n.a} ${yL}V${Y(n.k)}H${n.b}V${yL}" fill="none" stroke="var(--${n.h})" stroke-width="${n.w}"/>`});
+    ends.forEach(e=>cnt[e.x]=(cnt[e.x]||0)+1);
+    nets.forEach(n=>{for(const x of [n.a,n.b])if(cnt[x]>1)body+=`<circle cx="${x}" cy="${Y(n.k)}" r="3" fill="var(--${n.h})"/>`});
+    const rows=[];ends.sort((p,q)=>p.x-q.x).forEach(e=>{let k=0;while(rows[k]!==undefined&&e.x-rows[k]<24)k++;rows[k]=e.x;const y=yT+k*15;
+      body+=`<path d="M${e.x} ${yL}V${y}" stroke="var(--${e.h})" stroke-width="2.6"/><circle cx="${e.x}" cy="${y+3}" r="3.5" fill="var(--card)" stroke="var(--${e.h})" stroke-width="2"/><text x="${e.x}" y="${y+18}" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--${e.h})">${e.t}</text>`});
+    H=yT+rows.length*15+12;dev.nets=nets;
+  }
+  $('devH').textContent=devJoin?'Se ven las uniones dentro de cada grupo, los puentes entre grupos y los bornes. Donde dos líneas se cruzan sin punto no hay conexión.':'Cada bobina se muestra suelta, con sus dos puntas: P a la izquierda y F a la derecha.';
+  $('dev').innerHTML=`<svg width="${W}" height="${H+14}" viewBox="0 -14 ${W} ${H+14}"><defs><clipPath id="cl"><rect x="8" y="-14" width="${r.Z*w+14}" height="${H+14}"/></clipPath></defs>${body}</svg>`;
   $('tbl').innerHTML='<table><tr><th>Grupo</th><th>Sentido</th><th>Bobinas (ranura ida-vuelta)</th></tr>'+PH.filter(shown).flatMap(h=>r.groups[h].map(g=>`<tr><td style="color:var(--${h})"><b>${g.id}</b></td><td>${g.pol>0?'+':'−'}</td><td>${g.coils.map(c=>`${c.s+1}-${c.e+1}`).join(', ')}</td></tr>`)).join('')+'</table>';
 }
+
+/* ---------- vista axial ---------- */
+function fieldA0(r){let re=0,im=0;const om=[0,-2*Math.PI/3,-4*Math.PI/3];
+  r.coils.forEach(c=>{const i=Math.cos(om[PH.indexOf(c.ph)]);for(const [k,d] of [[c.s,c.pol],[c.s+r.y,-c.pol]]){const t=k*r.p*2*Math.PI/r.Z;re+=d*i*Math.cos(t);im+=d*i*Math.sin(t)}});
+  return Math.atan2(im,re)+Math.PI/2} // norte del estator: flujo que sale hacia el entrehierro
+// uniones entre grupos de una fase: puntas [bobina, 'P'|'F']
+function conns(r,h){
+  const G=r.groups[h],per=G.length/r.a,js=[],A=[],B=[],inn=g=>g.pol>0?'P':'F',out=g=>g.pol>0?'F':'P',term=(g,E)=>[E==='P'?g.coils[0]:g.coils[g.coils.length-1],E];
+  for(let k=0;k<r.a;k++){const q=G.slice(k*per,k*per+per);A.push(term(q[0],inn(q[0])));B.push(term(q[per-1],out(q[per-1])));
+    for(let j=0;j<per-1;j++)js.push([term(q[j],out(q[j])),term(q[j+1],inn(q[j+1]))])}
+  for(const E of [A,B])for(let k=1;k<E.length;k++)js.push([E[k-1],E[k]]);
+  return{js,A,B}}
+const AX={sel:null,rot:false,t:0,last:0};
+function axial(){
+  const r=S,Z=r.Z,C=r.conc,cx=230,Ri=98,Rs=146,Ro=172,hw=0.29,one=phase!=='all';
+  if(AX.sel!==null&&AX.sel>=Z)AX.sel=null;
+  const P=(i,R)=>{const a=i/Z*2*Math.PI;return[cx+R*Math.sin(a),cx-R*Math.cos(a)].map(v=>+v.toFixed(2))};
+  const arc=(a,b,R)=>{const n=Math.max(2,Math.ceil(Math.abs(b-a)/Z*72)),q=[];for(let k=0;k<=n;k++)q.push(P(a+(b-a)*k/n,R));return q};
+  const sec=(a,b,R1,R2)=>[...arc(a,b,R2),...arc(b,a,R1)].join(' ');
+  let s=`<svg viewBox="0 0 460 460" role="group" aria-label="Vista axial del estator con ${Z} ranuras y ${r.P} polos"><circle cx="${cx}" cy="${cx}" r="${Ro}" fill="var(--line)"/><circle cx="${cx}" cy="${cx}" r="${Ri}" fill="var(--card)"/>`;
+  const every=Z>54?3:Z>40?2:1;
+  for(let i=0;i<Z;i++){s+=`<polygon points="${sec(i-hw,i+hw,Ri-1,Rs)}" fill="var(--card)"/>`;
+    if(i%every===0){const t=P(i,(Rs+Ro)/2);s+=`<text x="${t[0]}" y="${t[1]+4}" text-anchor="middle" style="font-size:${Z>30?10:12}px">${i+1}</text>`}}
+  const inSel=c=>AX.sel!==null&&(c.s===AX.sel||c.e===AX.sel);
+  const side=(c,ret)=>{const i=ret?c.e:c.s,ent=(c.pol>0)!==ret;let a=i-hw,b=i+hw,R1=Ri+2,R2=Rs-1;const m=(R1+R2)/2;
+    if(C){if(r.lay===2){if(ret)b=i;else a=i}}else if(r.lay===2){if(ret)R1=m;else R2=m}
+    const [x,y]=P((a+b)/2,(R1+R2)/2),k=Math.min(8,Math.min(R2-R1,(b-a)*2*Math.PI*(R1+R2)/2/Z)/2-1),col=`var(--${c.ph})`;
+    const X=`<path d="M${x-k*.5} ${y-k*.5}L${x+k*.5} ${y+k*.5}M${x+k*.5} ${y-k*.5}L${x-k*.5} ${y+k*.5}" stroke="#222" stroke-width="1.4"/>`,O=`<circle cx="${x}" cy="${y}" r="${k*.38}" fill="#222"/>`;
+    s+=`<g class="s${c.ph}" opacity="${shown(c.ph)?1:.16}"><polygon class="cop" points="${sec(a,b,R1,R2)}" fill="${col}" stroke="${inSel(c)?'var(--ink)':'var(--card)'}" stroke-width="${inSel(c)?2:.8}"/><circle cx="${x}" cy="${y}" r="${k}" fill="#fff"/><g class="pos">${ent?X:O}</g><g class="neg">${ent?O:X}</g></g>`};
+  r.coils.forEach(c=>{side(c,false);side(c,true)});
+  // arcos de bobina
+  s+='<g id="axArc" fill="none">';
+  r.coils.forEach(c=>{const pick=inSel(c);if(!pick&&(!shown(c.ph)||!(one||C)))return;const d=C?.15:0,a=P(c.s+d,Ri-1),b=P(c.s+r.y-d,Ri-1),m=P(c.s+r.y/2,C?70:Math.max(0,Ri*Math.cos(Math.PI*r.y/Z)*.55));
+    s+=`<path d="M${a}Q${m} ${b}" stroke="var(--${c.ph})" stroke-width="${pick?4:1.7}" opacity="${pick||AX.sel===null?.95:.4}"/>`});
+  s+='</g>';
+  // puentes y bornes de la fase elegida
+  const links=one&&$('axLink').classList.contains('on');
+  if(links){const h=phase,K=conns(r,h),col=`var(--${h})`,off=C?.16:.13,sl=([c,E])=>E==='P'?c.s+off:c.s+r.y-off,lanes=[];
+    const dot=([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="${col}"/>`;
+    K.js.forEach(([x,y])=>{const a=sl(x);let d=mod(sl(y)-a,Z);if(d>Z/2)d-=Z;const lo=Math.min(a,a+d)-.4,hi=Math.max(a,a+d)+.4;
+      const hits=([l,g])=>[-2*Z,-Z,0,Z,2*Z].some(o=>lo+o<g&&hi+o>l);let n=0;while(lanes[n]&&lanes[n].some(hits))n++;(lanes[n]=lanes[n]||[]).push([lo,hi]);
+      const R=Ro+8+n*7;s+=`<polyline points="${[P(a,Ro-2),...arc(a,a+d,R),P(a+d,Ro-2)].join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>`+dot(P(a,Ro-2))+dot(P(a+d,Ro-2))});
+    const Rt=Ro+8+lanes.length*7+4;AX.lanes=lanes.length;
+    [K.A[0],K.B[0]].forEach((x,i)=>{const a=sl(x),q=P(a,Rt),t=P(a,Rt+10);s+=`<path d="M${P(a,Ro-2)}L${q}" stroke="var(--ink)" stroke-width="2.6"/>`+dot(P(a,Ro-2))+`<text x="${t[0]}" y="${t[1]+4}" text-anchor="middle" style="font-size:13px;font-weight:700">${NAME[h]}${i+1}</text>`})}
+  // polos giratorios
+  s+='<g id="axPole" style="display:none">';
+  for(let n=0;n<r.P;n++){const w=Z/r.P,c=n*w,N=n%2===0,[x,y]=P(c,Ri-17);s+=`<polygon points="${sec(c-w*.44,c+w*.44,Ri-28,Ri-7)}" fill="${N?'var(--ink)':'var(--mut)'}" opacity="${N?.9:.45}"/>`+(r.P<=24?`<text x="${x}" y="${y+5}" text-anchor="middle" style="font-size:14px;font-weight:700;fill:var(--card)">${N?'N':'S'}</text>`:'')}
+  s+=`</g><text x="${cx}" y="${cx-2}" text-anchor="middle" style="font-size:15px;font-weight:700">${Z} ranuras</text><text x="${cx}" y="${cx+16}" text-anchor="middle" style="font-size:13px">${r.P} polos</text>`;
+  if(AX.sel!==null)s+=`<polygon points="${sec(AX.sel-.46,AX.sel+.46,Ri-3,Ro-1)}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+  for(let i=0;i<Z;i++)s+=`<polygon class="hit" data-i="${i}" tabindex="0" role="button" aria-label="Ranura ${i+1}" points="${sec(i-.5,i+.5,Ri-6,Ro)}"/>`;
+  $('axial').innerHTML=s+'</svg>';
+  $('axHint').textContent=one?(links?`Por fuera se ven los puentes entre grupos y los bornes ${NAME[phase]}1 y ${NAME[phase]}2. Las uniones dentro de cada grupo no se dibujan.`:'Active "Puentes y bornes" para ver cómo se unen los grupos.'):'Elija una sola fase para ver '+(C?'':'todas sus bobinas, ')+'los puentes y los bornes.';
+  axInfo();axPaint();star();
+}
+function axInfo(){
+  const r=S,i=AX.sel;if(i===null){$('axInfo').innerHTML='<span class="mut">Ninguna ranura seleccionada.</span>';return}
+  const L=[];r.coils.forEach(c=>{for(const ret of [false,true])if((ret?c.e:c.s)===i)L.push([c,ret])});L.sort((a,b)=>a[1]-b[1]);
+  const pos=ret=>r.lay===1?'Único lado':r.conc?(ret?'Mitad izquierda, vista desde el centro':'Mitad derecha, vista desde el centro'):ret?'Capa inferior (fondo)':'Capa superior (entrehierro)';
+  $('axInfo').innerHTML=`<b>Ranura ${i+1}</b>`+(L.length?L.map(([c,ret])=>`<p style="border-left:4px solid var(--${c.ph});padding-left:8px"><b>${pos(ret)}</b><br>Fase ${NAME[c.ph]}, grupo ${c.g.id}, bobina ${c.s+1}-${c.e+1}. Lado de ${ret?'F (fin)':'P (principio)'}; en el sentido de referencia la corriente ${(c.pol>0)!==ret?'entra ⊗':'sale ⊙'}.</p>`).join(''):'<p>Ranura sin bobinas.</p>')+(L.length>1&&L[0][0].ph!==L[1][0].ph?'<p class="mut">Hay dos fases en la misma ranura: el separador entre ambos lados es especialmente importante.</p>':'');
+}
+const starSel=()=>{const i=AX.sel;return i===null?null:S.coils.find(c=>c.s===i)||S.coils.find(c=>c.e===i)||null};
+function star(){
+  const r=S,cx=230,R=128,Q=(d,k,x=cx,y=cx)=>[x+k*Math.sin(d*Math.PI/180),y-k*Math.cos(d*Math.PI/180)].map(v=>+v.toFixed(2)),ang=c=>mod(c.s*r.p*360/r.Z,360);
+  const N=r.conc&&r.lay===1?r.Z/2:r.Z,n=N/gcd(N,r.p),dl=360/n/(n%2?2:1),pick=starSel();
+  const mk=PH.map(h=>`<marker id="sm${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--${h})"/></marker>`).join('');
+  let s=`<svg viewBox="0 0 460 460" role="group" aria-label="Estrella de ranuras"><defs>${mk}</defs>`;
+  [['A','+'],['C','−'],['B','+'],['A','−'],['C','+'],['B','−']].forEach(([h,g],k)=>{const a=k*60-dl/2,m=Q(a+30,204),o=shown(h)?(g==='+'?.26:.11):.04;
+    s+=`<path d="M${cx} ${cx}L${Q(a,186)}A186 186 0 0 1 ${Q(a+60,186)}Z" fill="var(--${h})" opacity="${o}" stroke="var(--card)" stroke-width="2"/><text x="${m[0]}" y="${m[1]+5}" text-anchor="middle" opacity="${shown(h)?1:.35}" style="font-size:16px;font-weight:700;fill:var(--${h})">${NAME[h]}${g}</text>`});
+  const by={};r.coils.forEach(c=>{const a=Math.round(ang(c)*1e4)/1e4%360;(by[a]=by[a]||[]).push(c)});
+  const rays=Object.keys(by).map(Number).sort((a,b)=>a-b),ev=n>54?3:n>30?2:1;let hits='';
+  rays.forEach((a,i)=>{const cs=by[a],h=cs[0].ph,on=pick&&cs.includes(pick),e=Q(a,on?R+8:R),l=Q(a,159),lab=on?String(pick.s+1):cs.length>2?`${cs[0].s+1} (+${cs.length-1})`:cs.map(c=>c.s+1).join(', ');
+    s+=`<g opacity="${shown(h)||on?1:.18}"><path d="M${cx} ${cx}L${e}" stroke="var(--${h})" stroke-width="${on?5:n>36?1.5:2.4}" marker-end="url(#sm${h})"/>`+(on?`<circle cx="${l[0]}" cy="${l[1]}" r="14" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/>`:'')+(on||i%ev===0?`<text x="${l[0]}" y="${l[1]+4}" text-anchor="middle" style="font-size:${on?13:n>30?10:12}px;font-weight:700">${lab}</text>`:'')+'</g>';
+    const w=Math.min(15,180/n);hits+=`<path class="hit" data-a="${a}" tabindex="0" role="button" aria-label="Bobinas ${cs.map(c=>c.s+1).join(', ')}, fase ${NAME[h]}" d="M${Q(a-w,30)}L${Q(a-w,184)}L${Q(a+w,184)}L${Q(a+w,30)}Z"/>`});
+  star.by=by;$('star').innerHTML=s+hits+'</svg>';
+  // suma de fasores de una fase
+  const h=phase==='all'?'A':phase,ax=PH.indexOf(h)*120,U=r.coils.filter(c=>c.ph===h).map(c=>[mod(ang(c)-ax+(c.pol<0?180:0)+180,360)-180,c]).sort((p,q)=>p[0]-q[0]),L=400/U.length;
+  let x=[0,0];const pts=[x];U.forEach(([a])=>{x=[x[0]+L*Math.cos(a*Math.PI/180),x[1]+L*Math.sin(a*Math.PI/180)];pts.push(x)});
+  const t=-Math.atan2(x[1],x[0]),q=pts.map(([u,v])=>[30+u*Math.cos(t)-v*Math.sin(t),92+u*Math.sin(t)+v*Math.cos(t)]),up=Math.min(...q.map(v=>v[1]))>91.9?-1:1,z=q.map(([u,v])=>[u,92+(v-92)*up].map(k=>+k.toFixed(2)));
+  star.kd=Math.hypot(...x)/400;
+  $('starSum').innerHTML=`<svg viewBox="0 0 460 150" role="img" aria-label="Suma de fasores de la fase ${NAME[h]}"><text x="30" y="16" style="font-size:14px;font-weight:700;fill:var(--${h})">Suma de la fase ${NAME[h]}</text>`+U.map(([a,c],i)=>`<path d="M${z[i]}L${z[i+1]}" stroke="${c===pick?'var(--ink)':`var(--${h})`}" stroke-width="${c===pick?4:2.4}" marker-end="url(#sm${h})"/>`).join('')+`<path d="M30 92H${z[z.length-1][0]}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/><path d="M30 118H430M30 112V124M430 112V124" stroke="var(--mut)" stroke-width="2"/><text x="230" y="138" text-anchor="middle">Suma directa, si todas estuvieran alineadas</text></svg>`;
+  $('starK').innerHTML=kv([['Ángulo entre ranuras vecinas',F(r.p*360/r.Z,1)+'° eléctricos'],['kd (suma de flechas / suma directa)',F(star.kd,3)],['kp (paso '+r.y+')',F(r.kp,3)],['kw = kd·kp',F(r.kw,3)]]);
+}
+function starPick(a){const l=star.by[a].map(c=>c.s),i=l.indexOf(AX.sel);AX.sel=i<0?l[0]:i+1<l.length?l[i+1]:null;axial()}
+$('star').onclick=e=>{const h=e.target.closest('.hit');if(h)starPick(h.dataset.a)};
+$('star').onkeydown=e=>{const h=e.target.closest('.hit');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const a=h.dataset.a;starPick(a);$('star').querySelector(`[data-a="${a}"]`).focus()}};
+function axPaint(){
+  const v=$('axial').firstElementChild;if(!v||!S||S.err)return;const g=v.querySelector('#axPole'),on=AX.rot;
+  g.style.display=on?'':'none';v.querySelector('#axArc').style.opacity=on?.12:1;
+  PH.forEach((h,k)=>{const i=on?Math.cos(AX.t-k*2*Math.PI/3):1;v.classList.toggle('r'+h,i<0);v.querySelectorAll('.s'+h+' .cop').forEach(e=>e.style.opacity=on?.2+.8*Math.abs(i):1)});
+  if(on)g.setAttribute('transform',`rotate(${((AX.t+fieldA0(S))/S.p*180/Math.PI).toFixed(2)} 230 230)`);
+}
+function axLoop(){if(!AX.rot)return;const n=performance.now();if(tab==='esq'){AX.t+=Math.min(.1,(n-AX.last)/1000)*1.4;axPaint()}AX.last=n;requestAnimationFrame(axLoop)}
+const axPick=i=>{AX.sel=AX.sel===i?null:i;axial()};
+$('axial').onclick=e=>{const h=e.target.closest('.hit');if(h)axPick(+h.dataset.i)};
+$('axial').onkeydown=e=>{const h=e.target.closest('.hit');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const i=+h.dataset.i;axPick(i);$('axial').querySelector(`[data-i="${i}"]`).focus()}};
+$('axLink').onclick=e=>{e.target.classList.toggle('on');if(!S.err)axial()};
+$('devM').onclick=e=>{const b=e.target.closest('button');if(!b)return;devJoin=b.dataset.d==='u';document.querySelectorAll('#devM button').forEach(x=>x.classList.toggle('on',x===b));if(!S.err)dev()};
+$('axClr').onclick=()=>{AX.sel=null;if(!S.err)axial()};
+$('axRot').onclick=e=>{AX.rot=e.target.classList.toggle('on');e.target.textContent=AX.rot?'Detener polos':'Girar polos N/S';AX.last=performance.now();if(AX.rot)axLoop();else axPaint()};
 
 /* ---------- conexiones ---------- */
 function wires(){
@@ -456,9 +595,7 @@ function build3(){
     L.inner.forEach(m=>{m.visible=only?m.userData.g===only:shown(m.userData.ph);T3.meshes.push(m)});
     L.phs.forEach(x=>{const v=!only&&shown(x.h);x.js.forEach(m=>{m.visible=v;T3.meshes.push(m)});x.ends.forEach(e=>{e.m.visible=e.l.visible=v;T3.meshes.push(e.m)})})}
   // fase del campo a partir de los conductores
-  let re=0,im=0;const om=[0,-2*Math.PI/3,-4*Math.PI/3];
-  r.coils.forEach(c=>{const i=Math.cos(om[PH.indexOf(c.ph)]);for(const [s,d] of [[c.s,c.pol],[c.s+r.y,-c.pol]]){const t=s*r.p*da;re+=d*i*Math.cos(t);im+=d*i*Math.sin(t)}});
-  T3.a0=Math.atan2(im,re)-Math.PI/2;
+  T3.a0=fieldA0(r);
   T3.arrows=[];for(let n=0;n<r.p;n++){const a=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,0),3.3,0xffd54a,0.8,0.5);a.visible=T3.anim;g.add(a);T3.arrows.push(a)}
   // marcas de ranura
   slotLabels(r);
@@ -610,7 +747,7 @@ $('eDis').onclick=()=>loadEx('dis','datos');$('eReb').onclick=()=>loadEx('reb','
 function update(){
   wasC=isC();paths();$('machN').textContent=isS()?'Síncrona: el rotor (imanes o excitación) impone el flujo. Fije la frecuencia según la velocidad: f = rpm·polos/120. B, rendimiento y cos φ sugeridos suponen imanes permanentes; en rotor bobinado use sus propios datos.':'Inducción: B sugerida según el número de polos. Rendimiento y cos φ son estimaciones iniciales.';
   S=calc();$('alert').classList.toggle('hide',!S.err);
-  if(S.err){$('alert').textContent=S.err;['quick','full','dev','tbl','wires','box','steps'].forEach(i=>$(i).innerHTML='');$('ficha').value='';if(T3)while(T3.root.children.length)T3.root.remove(T3.root.children[0]);return}
+  if(S.err){$('alert').textContent=S.err;['quick','full','axial','axInfo','axHint','star','starSum','starK','dev','devH','tbl','wires','box','steps'].forEach(i=>$(i).innerHTML='');$('ficha').value='';if(T3)while(T3.root.children.length)T3.root.remove(T3.root.children[0]);return}
   texts();grpList();dev();wires();build3();
 }
 let tab='datos';
