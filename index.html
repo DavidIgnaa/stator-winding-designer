@@ -9,7 +9,7 @@
 :root{--bg:#f3f5f8;--card:#fff;--ink:#1b1f24;--mut:#5d6673;--line:#d5dce5;--acc:#1f5f99;--soft:#eaf2fa;--A:#d9443f;--B:#279a55;--C:#3a6fd8}
 @media(prefers-color-scheme:dark){:root{--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39}}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .w{max-width:760px;margin:0 auto;padding:10px}
 h1{font-size:20px;margin:4px 0}h2{font-size:17px;margin:2px 0 8px}h3{font-size:14px;margin:14px 0 6px}
 p,li{font-size:14px;margin:6px 0}.mut{color:var(--mut);font-size:13px}
@@ -35,6 +35,33 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 #axial svg,#star svg,#starSum svg{width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
 #axial .neg{display:none}#axial .rA .sA .pos,#axial .rB .sB .pos,#axial .rC .sC .pos{display:none}#axial .rA .sA .neg,#axial .rB .sB .neg,#axial .rC .sC .neg{display:inline}
 #axial .hit,#star .hit{fill:transparent;cursor:pointer;outline:none}#axial .hit:focus-visible,#star .hit:focus-visible{stroke:var(--ink);stroke-width:2}
+/* PC y "Sitio para computador" del celular, que usa un ancho de unos 980 px */
+@media(min-width:900px){
+.w{max-width:1480px;padding:16px 24px 32px}
+h1{font-size:24px}h2{font-size:20px}h3{font-size:15px}
+.nav{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:0 28px;background:var(--bg);padding:4px 0}
+.card{padding:20px}button:hover{border-color:var(--acc)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+.cols>*{min-width:0}.cols>*>h3:first-child{margin-top:4px}
+#datos .cols{grid-template-columns:minmax(0,1fr) minmax(320px,400px)}
+#t3d .cols,#wind .cols{grid-template-columns:minmax(0,1fr) minmax(280px,360px)}
+#con .cols{grid-template-columns:minmax(0,1fr) minmax(280px,380px)}
+#datos .side{position:sticky;top:64px}
+#t3d .bar,#wind .bar,#con .bar{flex-wrap:wrap}
+#v3{height:clamp(420px,calc(100vh - 290px),820px);max-height:75vw}
+#axial svg,#star svg,#starSum svg{max-width:min(620px,calc(100vh - 150px))}
+#dev svg{min-width:100%;height:auto}
+#guia .cols p,#guia .cols li{max-width:75ch}
+textarea{height:240px}
+}
+/* Pantalla táctil angosta mostrada como PC: la página se ve reducida, así que el texto va más grande */
+@media(min-width:900px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
+.w{padding:12px 14px 32px}.card{padding:16px}
+p,li,.out,details,summary,button,.mut,h3,table{font-size:18px}h1{font-size:30px}h2{font-size:24px}.st,textarea{font-size:16px}
+.g label{font-size:16px}.g input,.g select{font-size:20px;padding:9px 10px}button{padding:11px 15px}
+#datos .cols,#t3d .cols,#wind .cols,#con .cols{grid-template-columns:minmax(0,1fr) minmax(0,360px)}
+#v3{height:620px}svg text{font-size:13px}#ej table{font-size:15px}textarea{height:420px}
+}
 </style>
 </head>
 <body>
@@ -42,13 +69,14 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <h1>Stator Winding Designer</h1>
 <p style="margin:0;font-size:13px">Desarrollado por <b>David Olivares Marín</b></p>
 <p class="mut">Diseño, rebobinado y visualización 3D de estatores trifásicos. <span id="src">Los valores iniciales son un ejemplo inventado.</span></p>
-<div class="bar" id="modes"><button data-m="dis" class="on">Diseñar motor</button><button data-m="reb">Rebobinar motor</button><button data-m="ej">Ejemplos</button></div>
-<div class="bar" id="tabs"><button data-t="datos" class="on">Datos</button><button data-t="t3d">3D</button><button data-t="wind">Animación</button><button data-t="esq">Esquema</button><button data-t="con">Conexiones</button><button data-t="res">Resultados</button><button data-t="guia">Guía</button></div>
+<div class="nav"><div class="bar" id="modes"><button data-m="dis" class="on">Diseñar motor</button><button data-m="reb">Rebobinar motor</button><button data-m="ej">Ejemplos</button></div>
+<div class="bar" id="tabs"><button data-t="datos" class="on">Datos</button><button data-t="t3d">3D</button><button data-t="wind">Animación</button><button data-t="esq">Esquema</button><button data-t="con">Conexiones</button><button data-t="res">Resultados</button><button data-t="guia">Guía</button></div></div>
 
 <div id="alert" class="out bad hide"></div>
 
 <section class="tab card" id="datos">
 <h2 id="dTitle"></h2><p class="mut" id="dHelp"></p>
+<div class="cols"><div>
 <h3>Núcleo y devanado</h3>
 <div class="g">
 <label>Máquina<select id="mach"><option value="I">Inducción</option><option value="S">Síncrona</option></select></label>
@@ -85,12 +113,13 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <label>Si cambia la frecuencia<select id="crit"><option value="T">Mantener par y B</option><option value="P">Mantener potencia</option></select></label>
 <label>Alambre disponible (AWG)<input id="awg2" type="number" value="17" min="10" max="36"></label>
 </div></div>
-<div class="out" id="quick"></div>
+</div><div class="out side" id="quick"></div></div>
 </section>
 
 <section class="tab card hide" id="ej">
 <h2>Ejemplos por potencia y polos</h2>
 <p class="mut">Elija una combinación y cárguela. Son prediseños calculados por esta herramienta, no motores de catálogo: no los use para fabricar ni para rebobinar un motor real.</p>
+<div class="cols"><div>
 <h3>Tipo de máquina</h3><div class="bar" id="eM"></div>
 <h3>Potencia útil</h3><div class="bar" id="eP"></div>
 <h3>Número de polos</h3><div class="bar" id="eQ"></div>
@@ -100,6 +129,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <div class="out" id="eOut"></div>
 <div class="bar"><button class="on" id="eDis">Cargar en Diseñar</button><button id="eReb">Practicar rebobinado</button><button id="e3d">Cargar y ver en 3D</button></div>
 <p class="mut">Al cargar se reemplazan los datos que tenga ingresados.</p>
+</div><div>
 <h3 id="eT1"></h3><div class="scroll" id="eTab1"></div>
 <h3 id="eT2"></h3><div class="scroll" id="eTab2"></div>
 <h3 id="eT3"></h3><div class="scroll" id="eTab3"></div>
@@ -107,43 +137,51 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <div class="out" id="eTxt"></div>
 <details><summary>Cómo se generan</summary><div class="st" id="eSt"></div>
 <p><b>Síncronos:</b> rendimiento, cos φ (0,95), B = 0,85 T, L = 0,8·D, conexión estrella y carga lineal son supuestos de esta herramienta. Se suponen imanes permanentes y alimentación con variador.</p><p><b>Inducción (50 Hz):</b> rendimiento mínimo IE3 a 50 Hz de la <a href="https://legislation.gov.uk/uksi/2021/745/schedule/16/made">tabla 22 de la norma británica SI 2021/745</a>. Las demás entradas son supuestos de esta herramienta: cos φ, carga lineal A, J = 5,5 A/mm², B según polos (0,70 a 0,80 T), L/τp = 1,2, número de ranuras y conexión (estrella hasta 3 kW, triángulo desde 4 kW). El área de ranura se fija para un llenado de cobre de 38 % (menos de 10 kW) o 42 %, así que ese dato no es una verificación.</p></details>
+</div></div>
 </section>
 
 <section class="tab card hide" id="t3d">
 <h2>Estator en 3D</h2>
 <div class="bar" id="ph"><button data-p="all" class="on">3 fases</button><button data-p="A">Fase U</button><button data-p="B">Fase V</button><button data-p="C">Fase W</button></div>
+<div class="cols"><div>
 <div id="home3"><div id="v3"></div></div>
 <p class="mut">Arrastre para girar. Pellizque o use la rueda para acercar.</p>
+</div><div>
 <div class="bar"><button id="vIso">Perspectiva</button><button id="vFront">Frontal</button><button id="vSide">Lateral</button><button id="core" class="on">Núcleo</button><button id="lnk">Uniones</button><button id="anim">Animar corriente</button><button id="spin">Auto giro</button></div>
 <div class="g"><label>Mostrar un solo grupo<select id="grp"></select></label><label>Transparencia del núcleo<input id="op" type="range" min="0.05" max="1" step="0.05" value="0.35"></label></div>
 <p class="mut">Rojo: U. Verde: V. Azul: W. Con la animación, el brillo sigue la corriente de cada fase y las flechas amarillas apuntan a los polos norte del estator, que giran. Cada bobina se dibuja con dos vueltas y sus dos puntas al frente; el botón Uniones muestra u oculta las conexiones. Geometría esquemática, no a escala de fabricación.</p>
+</div></div>
 </section>
 
 <section class="tab card hide" id="wind">
 <h2>Cómo se bobina el motor</h2>
-<div id="wind3"></div>
+<div class="cols"><div id="wind3"></div><div>
 <div class="out" style="min-height:104px"><b id="wT"></b><p id="wD"></p></div>
 <input id="wS" type="range" min="0" max="1" step="0.01" value="0" style="width:100%" aria-label="Avance de la animación">
 <div class="bar" style="flex-wrap:wrap"><button id="wPlay" class="on">Reproducir</button><button id="wPrev">Anterior</button><button id="wNext">Siguiente</button><button id="wZero">Reiniciar</button><button id="wV">Velocidad 1×</button></div>
 <h3>Ir a una etapa</h3><div class="bar" id="wJump" style="flex-wrap:wrap"></div>
 <p class="mut">Usa los datos del motor actual. Puede girar y acercar la vista mientras avanza. Es un esquema: cada bobina se dibuja con solo dos vueltas para que se vean sus puntas, y atraviesa los dientes al entrar, cosa que en la realidad se hace conductor a conductor por la boca de la ranura. El orden real puede variar según el taller y el tipo de devanado.</p>
+</div></div>
 </section>
 
 <section class="tab card hide" id="esq">
 <h2>Esquemas del devanado</h2>
 <div class="bar" id="ph2"><button data-p="all" class="on">3 fases</button><button data-p="A">Fase U</button><button data-p="B">Fase V</button><button data-p="C">Fase W</button></div>
+<div class="cols"><div>
 <h3>Vista axial</h3>
 <p class="mut">El estator visto de frente, desde el lado de conexiones. ⊗ la corriente entra (se aleja de usted), ⊙ sale. Toque una ranura para ver sus bobinas.</p>
 <div id="axial"></div>
 <div class="bar" style="flex-wrap:wrap"><button id="axLink" class="on">Puentes y bornes</button><button id="axRot">Girar polos N/S</button><button id="axClr">Quitar selección</button></div>
 <p class="mut" id="axHint"></p>
 <div class="out" id="axInfo" aria-live="polite"></div>
+</div><div>
 <h3>Estrella de ranuras</h3>
 <p class="mut">Cada flecha es la tensión de una bobina, numerada por la ranura donde empieza y dibujada en su ángulo eléctrico. Toque una flecha para ver esa ranura en la vista axial.</p>
 <div id="star"></div>
 <div id="starSum"></div>
 <div class="out" id="starK"></div>
 <details><summary>Cómo leer la estrella</summary><p>Los seis sectores de 60° reparten las bobinas entre fases y polaridades: así se decide a qué fase pertenece cada una. Varios números en una flecha son bobinas con la misma fase eléctrica.</p><p>Abajo se suman las flechas de una fase, con las de polaridad − giradas 180°. Como no están alineadas, el resultado es más corto que la suma directa. Esa razón es kd. Al multiplicarla por kp, el factor de paso, se obtiene kw.</p></details>
+</div></div>
 <h3>Esquema desarrollado</h3>
 <p class="mut">El estator cortado y estirado. Línea continua: lado de ida (en doble capa distribuida, la capa superior). Línea punteada: lado de retorno. La flecha indica el sentido de referencia: hacia arriba equivale a ⊗ en la vista axial. Deslice hacia los lados.</p>
 <div class="bar" id="devM"><button data-d="u" class="on">Bobinas unidas</button><button data-d="l">Puntas libres</button></div>
@@ -155,18 +193,21 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <section class="tab card hide" id="con">
 <h2>Cómo se conectan</h2>
 <p class="mut">Cada caja es un grupo de bobinas seguidas de una misma fase. GU1 es el grupo 1 de la fase U; U1 y U2 son los bornes. P = principio, F = fin. <span id="poles"></span> Los grupos de polaridad − se recorren de F a P, para que la corriente circule al revés y forme el polo contrario.</p>
-<div id="wires"></div>
-<h3>Caja de bornes</h3><div id="box"></div>
+<div class="cols"><div id="wires"></div>
+<div><h3>Caja de bornes</h3><div id="box"></div></div></div>
 </section>
 
 <section class="tab card hide" id="res">
-<h2>Resultados</h2><div id="full"></div>
+<h2>Resultados</h2><div class="cols"><div id="full"></div>
+<div>
 <details><summary>Ver fórmulas y pasos</summary><div class="st" id="steps"></div></details>
 <h3>Ficha del bobinado</h3><textarea id="ficha" readonly></textarea><button id="copy">Copiar ficha</button>
+</div></div>
 </section>
 
 <section class="tab card hide" id="guia">
 <h2>Guía</h2>
+<div class="cols"><div>
 <details open><summary>Antes de desarmar (rebobinado)</summary><ul>
 <li>Fotografíe la placa, las cabezas de bobina y la caja de bornes. Dibuje los puentes de los bornes.</li>
 <li>Anote ranuras, polos, capas, paso, grupos, conexión y vías en paralelo.</li>
@@ -188,6 +229,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <li><b>Imanes:</b> el rotor atrae herramientas y puede aplastar los dedos. Extráigalo con útiles adecuados y no lo caliente. Al girarlo a mano, el motor genera tensión.</li>
 <li><b>Orden de fases y sensor:</b> conserve la posición original del devanado y del encoder o resolver; si cambia, hay que ajustar el variador.</li>
 <li><b>Espiras:</b> el flujo lo ponen los imanes. Cambiar las espiras cambia la tensión generada y la corriente para el mismo par, así que respete las originales.</li></ul></details>
+</div><div>
 <details><summary>Ensayos y criterios</summary><ul>
 <li><b>Resistencia entre fases:</b> diferencia dentro de 5 % (manual IMEEP).</li>
 <li><b>Aislación a masa:</b> mínimo 5 MΩ corregido a 40 °C para bobinado de hilo redondo bajo 1 kV (IEEE 43, citado por fuentes secundarias).</li>
@@ -214,6 +256,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <tr><td>AWG y cobre</td><td><a href="https://store.astm.org/standards/b258">ASTM B258</a>, <a href="https://cdn.standards.iteh.ai/samples/15766/78dba3acd32746fab3b48af4df029579/ASTM-B193-00.pdf">B193 (muestra, 2000)</a></td></tr></table>
 <p><b>Sin confirmar o supuesto propio:</b> rango de B para 2 polos y límite inferior para 4 polos; cos φ y carga lineal de los ejemplos; esmalte en hilos de más de 1,5 mm; cabeza de bobina en concentrado (semicírculo sobre el diente) y sobre 8 polos; rango de B en síncronas (0,70 a 0,95 T, según unos pocos diseños publicados); consejos de imanes y sensor; se toma E igual a la tensión de fase, por lo que B real es algo menor.</p>
 <p class="mut">No calcula calentamiento, par, desmagnetización, par de reluctancia, corriente en vacío ni saturación de dientes. Varias normas son de pago y se consultaron por fuentes secundarias.</p></details>
+</div></div>
 </section>
 </div>
 
@@ -517,7 +560,7 @@ function init3(){
     else{const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d}};
   c.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.1:0.9)},{passive:false});
   const loop=()=>{requestAnimationFrame(loop);if(!el.offsetParent)return;
-    const w=el.clientWidth,h=el.clientHeight;if(c.width!==Math.floor(w*ren.getPixelRatio())){ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    const w=el.clientWidth,h=el.clientHeight;if(c.width!==Math.floor(w*ren.getPixelRatio())||c.height!==Math.floor(h*ren.getPixelRatio())){ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
     if(tab==='wind')windTick();
     if(T3.spin&&tab!=='wind')T3.ry+=0.006;root.rotation.set(T3.rx,T3.ry,0);cam.position.z=T3.dist/Math.min(1,cam.aspect);
     if(T3.anim&&S&&!S.err){T3.t+=0.025;const t=T3.t;
