@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stator Winding Designer</title>
-<meta name="claude:search" content="Herramienta interactiva para diseñar y rebobinar motores trifásicos, con ejemplos por potencia y número de polos. Muestra el estator en 3D con sus bobinas, filtra por fase, dibuja el esquema desarrollado, las conexiones entre grupos y la caja de bornes, y explica cada cálculo. También llamada calculadora de bobinado.">
+<meta name="claude:search" content="Herramienta interactiva para diseñar y rebobinar estatores trifásicos de máquinas de inducción y síncronas, con devanado distribuido o concentrado y ejemplos por potencia y número de polos. Muestra el estator en 3D con sus bobinas, filtra por fase, dibuja el esquema desarrollado, las conexiones entre grupos y la caja de bornes, y explica cada cálculo. También llamada calculadora de bobinado.">
 <style>
 :root{--bg:#f3f5f8;--card:#fff;--ink:#1b1f24;--mut:#5d6673;--line:#d5dce5;--acc:#1f5f99;--soft:#eaf2fa;--A:#d9443f;--B:#279a55;--C:#3a6fd8}
 @media(prefers-color-scheme:dark){:root{--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39}}
@@ -48,9 +48,10 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <h2 id="dTitle"></h2><p class="mut" id="dHelp"></p>
 <h3>Núcleo y devanado</h3>
 <div class="g">
+<label>Máquina<select id="mach"><option value="I">Inducción</option><option value="S">Síncrona</option></select></label>
+<label>Devanado<select id="lay"><option value="2" selected>Distribuido, doble capa</option><option value="1">Distribuido, simple capa</option><option value="2c">Concentrado, doble capa</option><option value="1c">Concentrado, simple capa</option></select></label>
 <label>Ranuras Z<input id="Z" type="number" value="36" min="6" max="72" step="3"></label>
-<label>Polos (2p)<select id="P"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label>
-<label>Capas<select id="lay"><option value="2" selected>Doble capa</option><option value="1">Simple capa</option></select></label>
+<label>Polos (2p)<select id="P"></select></label>
 <label>Paso y (ranuras)<input id="y" type="number" value="8" min="1" max="36"></label>
 <label>Diámetro interior D (cm)<input id="D" type="number" value="12" step="0.1"></label>
 <label>Largo del paquete L (cm)<input id="L" type="number" value="10" step="0.1"></label>
@@ -61,7 +62,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <label>Vías en paralelo a<select id="a"></select></label>
 <label>Largo medio de espira (m), 0 = estimar<input id="mlt" type="number" value="0" step="0.01"></label>
 </div>
-<div id="fDis"><h3>Objetivo de diseño</h3><p class="mut">El devanado sirve para máquinas trifásicas de inducción o síncronas con devanado distribuido. Los valores sugeridos de B, rendimiento y cos φ corresponden a motores de inducción: cámbielos para otra máquina.</p><div class="g">
+<div id="fDis"><h3>Objetivo de diseño</h3><p class="mut" id="machN"></p><div class="g">
 <label>Potencia útil (kW)<input id="Pk" type="number" value="2.2" step="0.1"></label>
 <label>Rendimiento η (estimado)<input id="eta" type="number" value="0.84" step="0.01"></label>
 <label>cos φ (estimado)<input id="fp" type="number" value="0.8" step="0.01"></label>
@@ -86,11 +87,13 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 
 <section class="tab card hide" id="ej">
 <h2>Ejemplos por potencia y polos</h2>
-<p class="mut">Elija una combinación y cárguela. Son prediseños de motores de inducción calculados por esta herramienta a 50 Hz, no motores de catálogo: no los use para fabricar ni para rebobinar un motor real.</p>
+<p class="mut">Elija una combinación y cárguela. Son prediseños calculados por esta herramienta, no motores de catálogo: no los use para fabricar ni para rebobinar un motor real.</p>
+<h3>Tipo de máquina</h3><div class="bar" id="eM"></div>
 <h3>Potencia útil</h3><div class="bar" id="eP"></div>
 <h3>Número de polos</h3><div class="bar" id="eQ"></div>
 <h3>Número de ranuras</h3><div class="bar" id="eZ"></div><p class="mut" id="eZn"></p>
-<h3>Red</h3><div class="bar" id="eV"></div>
+<div id="eNb"><h3>Velocidad nominal</h3><div class="bar" id="eN"></div></div>
+<h3>Alimentación</h3><div class="bar" id="eV"></div>
 <div class="out" id="eOut"></div>
 <div class="bar"><button class="on" id="eDis">Cargar en Diseñar</button><button id="eReb">Practicar rebobinado</button><button id="e3d">Cargar y ver en 3D</button></div>
 <p class="mut">Al cargar se reemplazan los datos que tenga ingresados.</p>
@@ -100,7 +103,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <p class="mut">Toque una fila para elegirla. Si las ranuras elegidas no sirven para otro número de polos, esa fila usa las sugeridas.</p>
 <div class="out" id="eTxt"></div>
 <details><summary>Cómo se generan</summary><div class="st" id="eSt"></div>
-<p>Rendimiento: mínimo IE3 a 50 Hz de la <a href="https://legislation.gov.uk/uksi/2021/745/schedule/16/made">tabla 22 de la norma británica SI 2021/745</a>. Las demás entradas son supuestos de esta herramienta: cos φ, carga lineal A, J = 5,5 A/mm², B según polos (0,70 a 0,80 T), L/τp = 1,2, número de ranuras y conexión (estrella hasta 3 kW, triángulo desde 4 kW). El área de ranura se fija para un llenado de cobre de 38 % (menos de 10 kW) o 42 %, así que ese dato no es una verificación.</p></details>
+<p><b>Síncronos:</b> rendimiento, cos φ (0,95), B = 0,85 T, L = 0,8·D, conexión estrella y carga lineal son supuestos de esta herramienta. Se suponen imanes permanentes y alimentación con variador.</p><p><b>Inducción (50 Hz):</b> rendimiento mínimo IE3 a 50 Hz de la <a href="https://legislation.gov.uk/uksi/2021/745/schedule/16/made">tabla 22 de la norma británica SI 2021/745</a>. Las demás entradas son supuestos de esta herramienta: cos φ, carga lineal A, J = 5,5 A/mm², B según polos (0,70 a 0,80 T), L/τp = 1,2, número de ranuras y conexión (estrella hasta 3 kW, triángulo desde 4 kW). El área de ranura se fija para un llenado de cobre de 38 % (menos de 10 kW) o 42 %, así que ese dato no es una verificación.</p></details>
 </section>
 
 <section class="tab card hide" id="t3d">
@@ -126,7 +129,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <section class="tab card hide" id="esq">
 <h2>Esquema desarrollado</h2>
 <div class="bar" id="ph2"><button data-p="all" class="on">3 fases</button><button data-p="A">Fase U</button><button data-p="B">Fase V</button><button data-p="C">Fase W</button></div>
-<p class="mut">El estator cortado y estirado. Línea continua: lado en capa superior. Línea punteada: lado de retorno. La flecha indica el sentido de referencia. Deslice hacia los lados.</p>
+<p class="mut">El estator cortado y estirado. Línea continua: lado de ida (en doble capa distribuida, la capa superior). Línea punteada: lado de retorno. La flecha indica el sentido de referencia. Deslice hacia los lados.</p>
 <div class="scroll" id="dev"></div>
 <h3>Tabla de bobinas</h3><div style="max-height:320px;overflow:auto" id="tbl"></div>
 </section>
@@ -161,6 +164,12 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <li>Inserte dejando las puntas hacia el lado de la caja de bornes. Ponga separadores entre capas y entre fases, y cierre con cuñas.</li>
 <li>Conecte los grupos, suelde y aísle las uniones. Amarre las cabezas.</li>
 <li>Ensaye antes de barnizar. Luego barnice, cure y vuelva a ensayar.</li></ol></details>
+<details><summary>Máquinas síncronas y devanado concentrado</summary><ul>
+<li><b>Concentrado:</b> cada bobina rodea un diente. Tiene cabezas cortas y poco cobre fuera del núcleo, pero más armónicos.</li>
+<li><b>Combinación ranuras/polos:</b> define kw. Evite las que no tienen divisor común, como 9/8, porque producen fuerza radial desequilibrada.</li>
+<li><b>Imanes:</b> el rotor atrae herramientas y puede aplastar los dedos. Extráigalo con útiles adecuados y no lo caliente. Al girarlo a mano, el motor genera tensión.</li>
+<li><b>Orden de fases y sensor:</b> conserve la posición original del devanado y del encoder o resolver; si cambia, hay que ajustar el variador.</li>
+<li><b>Espiras:</b> el flujo lo ponen los imanes. Cambiar las espiras cambia la tensión generada y la corriente para el mismo par, así que respete las originales.</li></ul></details>
 <details><summary>Ensayos y criterios</summary><ul>
 <li><b>Resistencia entre fases:</b> diferencia dentro de 5 % (manual IMEEP).</li>
 <li><b>Aislación a masa:</b> mínimo 5 MΩ corregido a 40 °C para bobinado de hilo redondo bajo 1 kV (IEEE 43, citado por fuentes secundarias).</li>
@@ -180,11 +189,13 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 <tr><td>Proceso y ensayos</td><td><a href="https://www.imeep-eg.org/wp-content/uploads/2022/05/Best-Practice-Manual-in-Rewinding-Three-Phase-Induction-Motors-Final-28032022.pdf">Manual IMEEP (2022)</a></td></tr>
 <tr><td>Lados en espera al insertar</td><td><a href="https://www.scribd.com/document/807775071/Lesson-8-Rewinding-of-Three-Phase-Motor-1">Guía de rebobinado trifásico</a>: suele dejar uno o dos más que el paso</td></tr>
 <tr><td>Cambio de tensión y frecuencia</td><td><a href="https://www.scribd.com/document/360559084/EASA-AC-Redesign-Manual-V-0214-0815-pdf">EASA, manual de rediseño CA</a> (extracto)</td></tr>
+<tr><td>Factor kw en concentrado (12/10: 0,933; 12/8: 0,866; simple capa 12/10: 0,966)</td><td><a href="https://www.researchgate.net/publication/4289947_Guidelines_for_Designing_Concentrated_Winding_Fractional_Slot_Permanent_Magnet_Machines">Guía de diseño con devanado concentrado</a>, <a href="https://www.diva-portal.org/smash/get/diva2:332/FULLTEXT01.pdf">tesis KTH</a></td></tr>
+<tr><td>Condición de equilibrio y fuerza radial</td><td><a href="https://www.diva-portal.org/smash/get/diva2:835253/FULLTEXT01.pdf">Tesis KTH, estrella de ranuras</a></td></tr>
 <tr><td>Bornes estrella y triángulo</td><td><a href="https://www.manualslib.com/manual/1957606/Siemens-1lg0.html?page=8">Manual Siemens 1LG0</a></td></tr>
 <tr><td>Diámetro con esmalte</td><td><a href="https://www.farnell.com/datasheets/1876784.pdf">Hoja de datos Farnell</a></td></tr>
 <tr><td>AWG y cobre</td><td><a href="https://store.astm.org/standards/b258">ASTM B258</a>, <a href="https://cdn.standards.iteh.ai/samples/15766/78dba3acd32746fab3b48af4df029579/ASTM-B193-00.pdf">B193 (muestra, 2000)</a></td></tr></table>
-<p><b>Sin confirmar o supuesto propio:</b> rango de B para 2 polos y límite inferior para 4 polos; cos φ y carga lineal de los ejemplos; esmalte en hilos de más de 1,5 mm; se toma E igual a la tensión de fase, por lo que B real es algo menor.</p>
-<p class="mut">No cubre devanados concentrados (una bobina por diente), comunes en motores de imanes permanentes. No calcula calentamiento, par, corriente en vacío ni saturación de dientes. Varias normas son de pago y se consultaron por fuentes secundarias.</p></details>
+<p><b>Sin confirmar o supuesto propio:</b> rango de B para 2 polos y límite inferior para 4 polos; cos φ y carga lineal de los ejemplos; esmalte en hilos de más de 1,5 mm; cabeza de bobina en concentrado (semicírculo sobre el diente) y sobre 8 polos; rango de B en síncronas (0,70 a 0,95 T, según unos pocos diseños publicados); consejos de imanes y sensor; se toma E igual a la tensión de fase, por lo que B real es algo menor.</p>
+<p class="mut">No calcula calentamiento, par, desmagnetización, par de reluctancia, corriente en vacío ni saturación de dientes. Varias normas son de pago y se consultaron por fuentes secundarias.</p></details>
 </section>
 </div>
 
@@ -211,17 +222,29 @@ const gcd=(a,b)=>b?gcd(b,a%b):a,mod=(x,m)=>((x%m)+m)%m;
 let mode='dis',phase='all',S=null;
 
 /* ---------- devanado (estrella de ranuras) ---------- */
+const isC=()=>$('lay').value.endsWith('c'),layN=()=>parseInt($('lay').value),isS=()=>$('mach').value==='S';
+const bRef=P=>isS()?0.85:B0[Math.min(P,8)],bRng=P=>isS()?[.7,.95]:BR[Math.min(P,8)];
+// concentrado: bobinas C = Z (doble capa) o Z/2 (simple); equilibrio C/(3·mcd(C,p)) entero
+const concOk=(Z,P,l)=>{const C=l===2?Z:Z/2;return Number.isInteger(C)&&P%2===0&&P!==Z&&P/Z>=2/3-1e-9&&P/Z<=4/3+1e-9&&Number.isInteger(C/(3*gcd(C,P/2)))};
+function fillP(){
+  const Z=num('Z'),l=layN();let o=[2,4,6,8,10,12];
+  if(isC()){o=[];for(let P=2;P<=96;P+=2)if(concOk(Z,P,l))o.push(P)}
+  const cur=num('P'),v=o.includes(cur)?cur:isC()?o.reduce((b,x)=>Math.abs(x/Z-5/6)<Math.abs(b/Z-5/6)?x:b,o[0]):4;
+  $('P').innerHTML=o.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');$('y').disabled=isC();if(isC())$('y').value=1;
+}
+function setFields(v){for(const i of ['mach','lay','Z'])if(v[i]!==undefined)$(i).value=v[i];fillP();for(const i in v)if(!['mach','lay','Z','a'].includes(i)&&$(i))$(i).value=v[i];paths();if(v.a!==undefined){$('a').value=v.a;if(!$('a').value)$('a').selectedIndex=0}}
 function winding(){
-  const Z=num('Z'),P=num('P'),p=P/2,lay=num('lay'),tau=Z/P,q=Z/(3*P);
+  const Z=num('Z'),P=num('P'),p=P/2,lay=layN(),conc=isC(),tau=Z/P,q=Z/(3*P);
   if(!Number.isInteger(Z)||Z<6||Z>72) return{err:'Use entre 6 y 72 ranuras.'};
-  if(!Number.isInteger(Z/(3*gcd(Z,p)))) return{err:`Con ${Z} ranuras y ${P} polos no sale un devanado trifásico equilibrado.`};
+  if(conc&&(!P||!concOk(Z,P,lay))) return{err:`Con ${Z} ranuras no hay un número de polos equilibrado para devanado concentrado de ${lay===2?'doble':'simple'} capa. Pruebe 12, 18 o 24.`};
+  if(!conc&&!Number.isInteger(Z/(3*gcd(Z,p)))) return{err:`Con ${Z} ranuras y ${P} polos no sale un devanado trifásico equilibrado.`};
   let y=Math.round(num('y'));
-  if(lay===1){ if(!Number.isInteger(q)) return{err:'La simple capa de esta herramienta requiere q entero. Use doble capa.'}; y=tau }
+  if(conc)y=1;else if(lay===1){ if(!Number.isInteger(q)) return{err:'La simple capa de esta herramienta requiere q entero. Use doble capa.'}; y=tau }
   if(y<1||y>Math.ceil(tau)) return{err:`El paso y debe estar entre 1 y ${Math.ceil(tau)}.`};
   const seq=[['A',1],['C',-1],['B',1],['A',-1],['C',1],['B',-1]];
   const belt=i=>seq[Math.floor(mod(i*p*360/Z,360)/60+1e-7)%6];
   const coils=[];
-  for(let i=0;i<Z;i++){const [ph,s]=belt(i); if(lay===2||s>0) coils.push({s:i,e:(i+y)%Z,ph,pol:s})}
+  for(let i=0;i<Z;i++){const [ph,s]=belt(i); if(conc?(lay===2||i%2===0):(lay===2||s>0)) coils.push({s:i,e:(i+y)%Z,ph,pol:s})}
   // grupos: bobinas de una fase en ranuras seguidas y misma polaridad
   const groups={A:[],B:[],C:[]};
   let off=0;while(off<Z&&belt(off).join()===belt(mod(off-1,Z)).join())off++;
@@ -234,12 +257,13 @@ function winding(){
     groups[h].forEach((g,n)=>{g.n=n+1;g.id='G'+NAME[h]+(n+1);g.coils.forEach(c=>c.g=g)})});
   let re=0,im=0,n=0;coils.forEach(c=>{if(c.ph!=='A')return;const t=c.s*p*2*Math.PI/Z;re+=c.pol*Math.cos(t);im+=c.pol*Math.sin(t);n++});
   const kd=Math.hypot(re,im)/n,kp=Math.abs(Math.sin(y/tau*Math.PI/2));
-  return{Z,P,p,lay,tau,q,y,coils,groups,kd,kp,kw:kd*kp};
+  return{Z,P,p,lay,conc,tau,q,y,coils,groups,kd,kp,kw:kd*kp};
 }
-function paths(){
-  const P=num('P'),lay=num('lay'),q=num('Z')/(3*P),g=Number.isInteger(q)?(lay===2?P:P/2):1;
-  const o=[];for(let a=1;a<=g;a++)if(g%a===0)o.push(a);
-  const cur=num('a')||1;$('a').innerHTML=o.map(a=>`<option ${a===cur?'selected':''}>${a}</option>`).join('');
+function paths(){ // vías posibles: divisiones cuyos tramos tienen igual fasor
+  const w=winding(),o=[];
+  if(!w.err){const n=w.groups.A.length;for(let a=1;a<=n;a++){if(n%a)continue;
+    const ok=PH.every(h=>{const f=Array.from({length:a},(_,k)=>w.groups[h].slice(k*n/a,(k+1)*n/a).flatMap(g=>g.coils).reduce(([x,y],c)=>{const t=c.s*w.p*2*Math.PI/w.Z;return[x+c.pol*Math.cos(t),y+c.pol*Math.sin(t)]},[0,0]));return f.every(z=>Math.hypot(z[0]-f[0][0],z[1]-f[0][1])<1e-6)});if(ok)o.push(a)}}
+  if(!o.length)o.push(1);const cur=num('a')||1;$('a').innerHTML=o.map(a=>`<option ${a===cur?'selected':''}>${a}</option>`).join('');
 }
 
 /* ---------- cálculos ---------- */
@@ -247,7 +271,7 @@ function calc(){
   paths();const w=winding();if(w.err)return w;
   const {Z,p,lay,y,kw}=w,a=num('a'),f=num('f'),VL=num('VL'),cx=$('cx').value,D=num('D')/100,L=num('L')/100,As=num('As');
   const Vf=cx==='Y'?VL/Math.sqrt(3):VL,phi1=D*L/p,nc=w.coils.length/3;
-  const mlt=num('mlt')>0?num('mlt'):2*(L+lEnd(num('P'),Math.PI*D*y/Z));
+  const mlt=num('mlt')>0?num('mlt'):2*(L+(w.conc?Math.PI/2*Math.PI*D/Z:lEnd(Math.min(w.P,8),Math.PI*D*y/Z)));
   let r={...w,a,f,VL,cx,Vf,mlt,nc,As,D,L};
   if(mode==='dis'){
     r.IL=num('Pk')*1000/(Math.sqrt(3)*VL*num('eta')*num('fp'));r.If=cx==='Y'?r.IL:r.IL/Math.sqrt(3);
@@ -278,31 +302,33 @@ const kv=a=>'<div class="kv">'+a.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).jo
 const fillTxt=x=>x<=(S&&(mode==='dis'?num('Pk'):S.VL*S.IL*1.2/1000)>=10?44:40)?`<span class="good">${F(x,1)} %</span>`:`<span class="bad">${F(x,1)} % (alto)</span>`;
 function texts(){
   const r=S;
-  const main=[['Ranuras por polo y fase q',F(r.q,3)],['Paso polar τ',F(r.tau,2)],['Paso usado y',`${r.y} (1 a ${r.y+1})`],['Bobinas en total',r.coils.length],['Grupos por fase',r.groups.A.length],['Factor kw',F(r.kw,3)],['Espiras por bobina',r.Nb],['Conductores por ranura',r.cps*r.h+' hilos'],['Espiras serie por fase',F(r.N,1)],[mode==='dis'?'Hilo sugerido':'Hilo medido',mode==='dis'?`${r.h} × AWG ${r.awg} (${F(r.d,3)} mm)`:`${r.h} × ${F(r.d,2)} mm`],['B resultante',r.B>BR[r.P][1]*1.05||r.B<BR[r.P][0]*0.95?`<span class="bad">${F(r.B,3)} T (revisar)</span>`:F(r.B,3)+' T'],['Llenado (cobre/ranura)',fillTxt(r.fill)]];
+  const main=[['Ranuras por polo y fase q',F(r.q,3)],['Paso polar τ',F(r.tau,2)],['Paso usado y',`${r.y} (1 a ${r.y+1})`],['Bobinas en total',r.coils.length],['Grupos por fase',r.groups.A.length],['Velocidad síncrona',F(120*r.f/r.P,0)+' rpm'],['Factor kw',F(r.kw,3)],['Espiras por bobina',r.Nb],['Conductores por ranura',r.cps*r.h+' hilos'],['Espiras serie por fase',F(r.N,1)],[mode==='dis'?'Hilo sugerido':'Hilo medido',mode==='dis'?`${r.h} × AWG ${r.awg} (${F(r.d,3)} mm)`:`${r.h} × ${F(r.d,2)} mm`],['B resultante',r.B>bRng(r.P)[1]*1.05||r.B<bRng(r.P)[0]*0.95?`<span class="bad">${F(r.B,3)} T (revisar)</span>`:F(r.B,3)+' T'],['Llenado (cobre/ranura)',fillTxt(r.fill)]];
   $('quick').innerHTML=kv(main);
-  const more=[['Llenado contando esmalte',F(r.fillE,1)+' %'],['B media (2/π·B máx.)',F(r.B*2/Math.PI,3)+' T'],['Carga lineal ac',F(6*r.N*r.If/(Math.PI*r.D),0)+' A/m'],['Tensión por fase',F(r.Vf,1)+' V'],['Corriente de línea',F(r.IL,2)+' A'],['Corriente por fase',F(r.If,2)+' A'],['Flujo por polo',F(r.phi*1000,3)+' mWb'],['Sección por conductor',F(r.S,3)+' mm²'],['Densidad de corriente J',F(r.J,2)+' A/mm²'],['Largo medio de espira',F(r.mlt,3)+' m'+(num('mlt')>0?'':' (estimado)')],['Resistencia por fase, 75 °C',F(r.R,3)+' Ω'],['Pérdidas en el cobre',F(r.Pj,1)+' W'],['Cobre aproximado',F(r.mass,2)+' kg'],['Velocidad síncrona',F(120*r.f/r.P,0)+' rpm']];
+  const more=[['Llenado contando esmalte',F(r.fillE,1)+' %'],['B media (2/π·B máx.)',F(r.B*2/Math.PI,3)+' T'],['Carga lineal ac',F(6*r.N*r.If/(Math.PI*r.D),0)+' A/m'],['Tensión por fase',F(r.Vf,1)+' V'],['Corriente de línea',F(r.IL,2)+' A'],['Corriente por fase',F(r.If,2)+' A'],['Flujo por polo',F(r.phi*1000,3)+' mWb'],['Sección por conductor',F(r.S,3)+' mm²'],['Densidad de corriente J',F(r.J,2)+' A/mm²'],['Largo medio de espira',F(r.mlt,3)+' m'+(num('mlt')>0?'':' (estimado)')],['Resistencia por fase, 75 °C',F(r.R,3)+' Ω'],['Pérdidas en el cobre',F(r.Pj,1)+' W'],['Cobre aproximado',F(r.mass,2)+' kg']];
   let h='<div class="out">'+kv(main.concat(more))+'</div>';
+  if(r.conc&&gcd(r.Z,r.P)===1)h+='<p class="bad">Ranuras y polos sin divisor común: esta combinación produce fuerza radial desequilibrada (ruido y vibración).</p>';
+  if(r.conc&&!isS())h+='<p class="bad">El devanado concentrado genera muchos armónicos y se usa sobre todo con imanes permanentes; en inducción es poco habitual.</p>';
   if(r.short)h+='<p class="bad">Ni AWG 10 alcanza la sección: aumente los hilos en paralelo.</p>';
-  if(r.B>BR[r.P][1]*1.05||r.B<BR[r.P][0]*0.95)h+=`<p class="bad">B está fuera del rango típico para ${r.P} polos (${F(BR[r.P][0])} a ${F(BR[r.P][1])} T). Revise datos y espiras.</p>`;
+  if(r.B>bRng(r.P)[1]*1.05||r.B<bRng(r.P)[0]*0.95)h+=`<p class="bad">B está fuera del rango típico para ${r.P} polos (${F(bRng(r.P)[0])} a ${F(bRng(r.P)[1])} T). Revise datos y espiras.</p>`;
   if(r.J>8)h+='<p class="bad">J supera 8 A/mm², el extremo típico bajo 100 kW.</p>';
   if(mode==='reb')h+='<h3>Con el cambio solicitado</h3><div class="out">'+kv([['Tensión / frecuencia',`${F(r.V2,0)} V / ${F(r.f2,0)} Hz`],['Potencia resultante aprox.',F(r.pw*100,0)+' % de la original'],['Nuevas espiras por bobina',r.Nb2],['Sección necesaria (misma J)',F(r.S2,3)+' mm²'],['Con su alambre',`${r.h2} × AWG ${r.awg2} = ${F(r.S2r,3)} mm² (${F((r.S2r/r.S2-1)*100,1)} %)`],['Llenado (cobre/ranura)',fillTxt(r.fill2)],['B resultante',F(r.B2,3)+' T']])+'</div><p class="mut">Misma conexión y vías. Verifique que la aislación soporte la nueva tensión. Al cambiar de frecuencia cambian velocidad, ventilación y potencia.</p>';
   $('full').innerHTML=h;
   $('steps').innerHTML=[`q = Z/(3·2p) = ${r.Z}/(3·${r.P}) = ${F(r.q,3)}`,`τ = Z/2p = ${F(r.tau,2)}`,`kd = |Σ fasores de fase| / n° de bobinas = ${F(r.kd,4)}`,`kp = sin((y/τ)·90°) = ${F(r.kp,4)}`,`Φ = B·D·L/p (p = ${r.p} pares de polos)`,mode==='dis'?`N objetivo = Vf/(4,44·f·Φ·kw) = ${F(r.Nobj,1)}; espiras/bobina = N·a/bobinas por fase = ${F(r.Nobj*r.a/r.nc,2)} → ${r.Nb}`:`B = Vf·p/(4,44·f·N·D·L·kw) = ${F(r.B,3)} T`,`N = espiras/bobina × bobinas por fase / a = ${r.Nb}·${r.nc}/${r.a} = ${F(r.N,1)}`,mode==='dis'?`I = P/(√3·V·η·cosφ) = ${F(r.IL,2)} A;  S = I_fase/(a·J) = ${F(r.Sreq,3)} mm²`:`J = I_fase/(a·S) = ${F(r.J,2)} A/mm²`,`Llenado = hilos por ranura × π·d²/4 / área = ${F(r.fill,1)} % (con esmalte, d = ${F(r.de,3)} mm: ${F(r.fillE,1)} %)`,num('mlt')>0?'Largo de espira: ingresado':`Largo de espira = 2·(L + l_cabeza) = ${F(r.mlt,3)} m`,`R75 = 0,017241·N·l/(S·a)·[1+0,00393·55] = ${F(r.R,3)} Ω`,mode==='reb'?`N nuevo = N·(V2/V1)·(f1/f2) si se mantiene el par, o ·√(f1/f2) si se mantiene la potencia;  S nueva = S·N/N nuevo`:''].join('<br>');
-  $('ficha').value=[`FICHA DE BOBINADO (${mode==='dis'?'diseño':'rebobinado'})`,`Z=${r.Z}  Polos=${r.P}  Capas=${r.lay}  Paso=1-${r.y+1}`,`Espiras/bobina=${mode==='reb'?r.Nb2:r.Nb}  Hilo=${mode==='reb'?r.h2+' x AWG '+r.awg2:r.h+' x AWG '+r.awg}`,`Bobinas=${r.coils.length}  Grupos/fase=${r.groups.A.length}  Vias=${r.a}  Conexion=${r.cx==='Y'?'Estrella':'Triangulo'}`,`Tension=${mode==='reb'?r.V2:r.VL} V  f=${mode==='reb'?r.f2:r.f} Hz`,...PH.map(h=>`Fase ${NAME[h]}: `+r.groups[h].map(g=>`${g.id}(${g.pol>0?'+':'-'}) `+g.coils.map(c=>`${c.s+1}-${c.e+1}`).join(', ')).join(' | '))].join('\n');
+  $('ficha').value=[`FICHA DE BOBINADO (${mode==='dis'?'diseño':'rebobinado'}, máquina ${isS()?'síncrona':'de inducción'})`,`Z=${r.Z}  Polos=${r.P}  Devanado=${r.conc?'concentrado':'distribuido'}  Capas=${r.lay}  Paso=1-${r.y+1}`,`Espiras/bobina=${mode==='reb'?r.Nb2:r.Nb}  Hilo=${mode==='reb'?r.h2+' x AWG '+r.awg2:r.h+' x AWG '+r.awg}`,`Bobinas=${r.coils.length}  Grupos/fase=${r.groups.A.length}  Vias=${r.a}  Conexion=${r.cx==='Y'?'Estrella':'Triangulo'}`,`Tension=${mode==='reb'?r.V2:r.VL} V  f=${mode==='reb'?r.f2:r.f} Hz`,...PH.map(h=>`Fase ${NAME[h]}: `+r.groups[h].map(g=>`${g.id}(${g.pol>0?'+':'-'}) `+g.coils.map(c=>`${c.s+1}-${c.e+1}`).join(', ')).join(' | '))].join('\n');
 }
 
 /* ---------- esquema desarrollado ---------- */
 const shown=h=>phase==='all'||phase===h;
 function dev(){
-  const r=S,w=22,W=r.Z*w+30,top=40,bot=250;
+  const r=S,C=r.conc,w=C?44:22,W=r.Z*w+30,top=C?64:40,bot=C?232:250,mid=C?21:10,o1=C?6:-3;
   let s=`<svg width="${W}" height="300" viewBox="0 0 ${W} 300"><defs><clipPath id="cl"><rect x="8" y="0" width="${r.Z*w+14}" height="300"/></clipPath></defs>`;
-  for(let i=0;i<r.Z;i++)s+=`<rect x="${15+i*w+3}" y="90" width="14" height="110" fill="var(--soft)"/><text x="${15+i*w+10}" y="24" text-anchor="middle">${i+1}</text>`;
+  for(let i=0;i<r.Z;i++)s+=`<rect x="${15+i*w+(C?6:3)}" y="90" width="${C?30:14}" height="110" fill="var(--soft)"/><text x="${15+i*w+mid}" y="24" text-anchor="middle">${i+1}</text>`;
   s+='<g clip-path="url(#cl)" fill="none">';
   r.coils.filter(c=>shown(c.ph)).forEach(c=>{const col=`var(--${c.ph})`;
-    for(const off of [0,-r.Z*w]){const x1=15+c.s*w+7+off,x2=x1+r.y*w+6,m=(x1+x2)/2,d=c.pol>0?-5:5;
+    for(const off of [0,-r.Z*w]){const x1=15+c.s*w+mid+o1+off,x2=x1+r.y*w-2*o1,m=(x1+x2)/2,d=c.pol>0?-5:5;
       s+=`<g stroke="${col}" stroke-width="1.8"><path d="M${x1-3} 270V230L${x1} 200V90L${m} ${top}L${x2} 90"/><path d="M${x2} 90V200" stroke-dasharray="5 3"/><path d="M${x2} 200L${m} ${bot}L${x1+4} 225V270"/><path d="M${x1-4} ${115+d}L${x1} ${115-d}L${x1+4} ${115+d}"/></g>`}});
   s+='</g>';
-  r.coils.filter(c=>shown(c.ph)&&c.g.coils[0]===c).forEach(c=>s+=`<text x="${15+c.s*w+7}" y="${286+(c.ph==='B'?11:0)}" style="fill:var(--${c.ph})">${c.g.id}${c.g.pol>0?'+':'−'}</text>`);
+  r.coils.filter(c=>shown(c.ph)&&c.g.coils[0]===c).forEach(c=>s+=`<text x="${15+c.s*w+mid+o1}" y="${286+(c.ph==='B'?11:0)}" style="fill:var(--${c.ph})">${c.g.id}${c.g.pol>0?'+':'−'}</text>`);
   $('dev').innerHTML=s+'</svg>';
   $('tbl').innerHTML='<table><tr><th>Grupo</th><th>Sentido</th><th>Bobinas (ranura ida-vuelta)</th></tr>'+PH.filter(shown).flatMap(h=>r.groups[h].map(g=>`<tr><td style="color:var(--${h})"><b>${g.id}</b></td><td>${g.pol>0?'+':'−'}</td><td>${g.coils.map(c=>`${c.s+1}-${c.e+1}`).join(', ')}</td></tr>`)).join('')+'</table>';
 }
@@ -321,7 +347,7 @@ function wires(){
     const links=[];for(let k=0;k<r.a;k++)for(let j=0;j<per-1;j++){const x=g[k*per+j],z=g[k*per+j+1];links.push(`${x.pol>0?'F':'P'} de ${x.id} con ${z.pol>0?'P':'F'} de ${z.id}`)}
     s+=`<p class="mut">Entrada ${n}1: ${Array.from({length:r.a},(_,k)=>{const x=g[k*per];return(x.pol>0?'P':'F')+' de '+x.id}).join(' y ')}. Salida ${n}2: ${Array.from({length:r.a},(_,k)=>{const x=g[k*per+per-1];return(x.pol>0?'F':'P')+' de '+x.id}).join(' y ')}.${links.length?' Puentes: '+links.join('; ')+'.':''}</p>`;
     out+=s});
-  $('wires').innerHTML=out;$('poles').textContent=r.lay===2?'Conexión por polos (polos alternos): fin con fin y principio con principio.':'Conexión por polos consecuentes: fin con principio; hay un grupo por par de polos.';
+  $('wires').innerHTML=out;$('poles').textContent=r.conc?'Devanado concentrado: cada bobina rodea un diente y forma su propio grupo. El signo indica el sentido en que se recorre.':r.lay===2?'Conexión por polos (polos alternos): fin con fin y principio con principio.':'Conexión por polos consecuentes: fin con principio; hay un grupo por par de polos.';
   const Y=r.cx==='Y',xs=[60,150,240];
   let b='<svg viewBox="0 0 300 160" style="width:100%;max-width:340px"><rect x="15" y="10" width="270" height="140" rx="12" fill="var(--soft)" stroke="var(--line)"/>';
   if(Y)b+='<rect x="48" y="46" width="204" height="18" rx="9" fill="#c8893a"/>';
@@ -379,25 +405,26 @@ function addCore(r){
 }
 function coilGeo(r,c,lift){
   const {Len}=geo3(r),pos=pos3(r),thick=thick3(r);
-  const top=Ri+0.35,bot=r.lay===2?Rs-0.35:(Ri+Rs)/2,up=lift?Ri-0.75:r.lay===2?top:bot,z=Len/2,ov=0.5+1.6*Math.min(1,r.y/r.tau)*(0.8+0.07*PH.indexOf(c.ph)),e=c.s+r.y;
+  const top=Ri+0.35,bot=r.lay===2?Rs-0.35:(Ri+Rs)/2,up=lift?Ri-0.75:r.lay===2?top:bot,z=Len/2,ov=r.conc?0.3:0.5+1.6*Math.min(1,r.y/r.tau)*(0.8+0.07*PH.indexOf(c.ph)),e=c.s+r.y;
   // conductor abierto de dos vueltas: entra por P (lado s) y sale por F (lado e), ambos al frente
-  const pts=[],w=0.125,sP=c.s,zt=zTip(r);
+  const pts=[],w=w3(r),sP=c.s,zt=zTip(r);
   const line=(s0,rad,z0,z1,n)=>{for(let i=0;i<n;i++)pts.push(pos(s0,rad,z0+(z1-z0)*i/n))};
   const end=(s0,r0,s1,r1,dir)=>{for(let i=0;i<14;i++){const t=i/14,tri=1-Math.abs(2*t-1);pts.push(pos(s0+(s1-s0)*t,r0+(r1-r0)*t+Math.sin(Math.PI*t)*0.2,dir*(z+0.25+ov*tri)))}};
   pts.push(pos(sP+w,RP,zt),pos(sP+w,RP,z+0.9));
-  [w,-w].forEach((o,k)=>{line(sP+o,up,z,-z,5);end(sP+o,up,e+o,bot,-1);line(e+o,bot,-z,z,5);if(k===0)end(e+o,bot,sP-w,up,1)});
-  pts.push(pos(e-w,bot,z),pos(e-w,RF,z+0.9),pos(e-w,RF,zt));
+  if(r.conc)[Ri+0.4,Rs-0.35].forEach((R,k)=>{line(sP+w,R,z,-z,5);end(sP+w,R,e-w,R,-1);line(e-w,R,-z,z,5);if(k===0)end(e-w,R,sP+w,Rs-0.35,1)});
+  else [w,-w].forEach((o,k)=>{line(sP+o,up,z,-z,5);end(sP+o,up,e+o,bot,-1);line(e+o,bot,-z,z,5);if(k===0)end(e+o,bot,sP-w,up,1)});
+  pts.push(pos(e-w,r.conc?Rs-0.35:bot,z),pos(e-w,RF,z+0.9),pos(e-w,RF,zt));
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.1),260,thick*0.72,6,false);
 }
-const RP=3.65,RF=5.95,zTip=r=>geo3(r).Len/2+2.75; // puntas libres: P por dentro, F por fuera
-const tipPos=(r,c,end)=>end==='P'?pos3(r)(c.s+0.125,RP,zTip(r)):pos3(r)(c.s+r.y-0.125,RF,zTip(r));
+const RP=3.65,RF=5.95,zTip=r=>geo3(r).Len/2+(r.conc?1.4:2.75),w3=r=>r.conc?0.16:0.125; // puntas libres: P por dentro, F por fuera
+const tipPos=(r,c,end)=>end==='P'?pos3(r)(c.s+w3(r),RP,zTip(r)):pos3(r)(c.s+r.y-w3(r),RF,zTip(r));
 const mat3=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:0.5,...o});
 function tube3(pts,c,rad){const n=Math.max(40,pts.length*4),m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.1),n,rad,7,false),mat3(c));m.userData.n=n*42;T3.root.add(m);return m}
 // uniones: dentro de cada grupo, entre grupos y salidas
 function links3(r){
   const pos=pos3(r),zt=zTip(r),inner=[];
   const near=(a,b)=>{const d=mod(b-a,r.Z);return d>r.Z/2?d-r.Z:d};
-  const sl=(c,end)=>end==='P'?c.s+0.125:c.s+r.y-0.125,rd=end=>end==='P'?RP:RF;
+  const sl=(c,end)=>end==='P'?c.s+w3(r):c.s+r.y-w3(r),rd=end=>end==='P'?RP:RF;
   const mk=(pts,h,rad,ends,g)=>{const m=tube3(pts,HEX[h],rad);m.userData.ph=h;m.userData.g=g;m.userData.ends=ends;return m};
   const phs=PH.map((h,hi)=>{const G=r.groups[h],per=G.length/r.a,js=[],txt=[],A=[],B=[];
     G.forEach(g=>g.coils.slice(1).forEach((b,i)=>{const a=g.coils[i],s0=sl(a,'F'),d=near(s0,sl(b,'P')),o=[pos(s0,RF,zt)];
@@ -460,7 +487,7 @@ function buildWind(){
   const mould=add(new THREE.BoxGeometry(3.5,5.5,0.5),mat(0x8a6a45)),spiral=tube3(sp,0xe8924a,0.05);[mould,spiral].forEach(o=>o.scale.set(1.4,1.4,1.4));
   const mP=label3('P',new THREE.Vector3(-0.9,-8.5,0.7),1.5,'#ffffff'),mF=label3('F',new THREE.Vector3(1,-8.5,0),1.5,'#ffd54a');
   // bobinas, en orden de ranura; las primeras y dejan un lado en espera
-  const list=[...r.coils].sort((a,b)=>a.s-b.s),dbl=r.lay===2;
+  const list=[...r.coils].sort((a,b)=>a.s-b.s),dbl=r.lay===2&&!r.conc;
   const coils=list.map(c=>{const wait=dbl&&c.s<r.y,m=add(coilGeo(r,c),mat(HEX[c.ph])),up=wait?add(coilGeo(r,c,true),mat(HEX[c.ph])):null;const tips=[];[m,up].forEach(o=>{if(o)for(const E of ['P','F']){const b=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),mat(E==='P'?0xffffff:0xffd54a));b.position.copy(tipPos(r,c,E));o.add(b);tips.push([E,b])}});
     const lab=['P','F'].map(E=>{const l=label3(E,tipPos(r,c,E).add(new THREE.Vector3(0,0,0.9)),1.3,E==='P'?'#ffffff':'#ffd54a');l.visible=false;return l});
     return{c,m,up,tips,lab,dir:pos(c.s+r.y/2,1,0)}});
@@ -471,8 +498,8 @@ function buildWind(){
   const seq=(arr,p,f)=>arr.forEach((m,i)=>f(m,Math.max(0,Math.min(1,p*arr.length-i))));
   S0('Núcleo','Núcleo limpio',()=>`Estator con ${r.Z} ranuras para ${r.P} polos. Se revisan las chapas y se eliminan rebabas y restos del bobinado anterior.`,3,()=>{});
   S0('Aislación','Aislación de ranura',()=>'Se coloca una lámina aislante en cada ranura. Separa el cobre del núcleo, que está a tierra.',4,p=>seq(lin,p,(m,q)=>m.visible=q>0));
-  S0('Plantilla','Confección de las bobinas',p=>`El hilo (${r.h>1?r.h+' en paralelo, ':''}${F(r.d,2)} mm) se enrolla en una plantilla. Espira ${Math.max(1,Math.min(r.Nb,Math.ceil(p*r.Nb)))} de ${r.Nb}. Quedan dos puntas libres: P (principio) y F (fin). Se necesitan ${r.coils.length} bobinas iguales.`+(r.Nb>vis?` Se dibujan ${vis} vueltas.`:''),6,p=>{});
-  coils.forEach((k,i)=>S0(i?'':'Inserción',`Bobina ${i+1} de ${coils.length}: fase ${NAME[k.c.ph]}`,()=>`Grupo ${k.c.g.id}, polaridad ${k.c.g.pol>0?'+':'−'}. Lados en las ranuras ${k.c.s+1} y ${k.c.e+1} (paso 1 a ${r.y+1}). Sus puntas P (blanca) y F (amarilla) quedan libres al frente.`+(k.up?` El lado de la ranura ${k.c.s+1} queda en espera: debajo todavía falta el lado inferior de otra bobina.`:dbl?` Lado inferior en la ${k.c.e+1}; lado superior en la ${k.c.s+1}, sobre una bobina ya puesta y con un separador aislante entre ambas.`:''),Math.min(1.6,Math.max(0.6,45/coils.length)),()=>{}));
+  S0('Plantilla','Confección de las bobinas',p=>`El hilo (${r.h>1?r.h+' en paralelo, ':''}${F(r.d,2)} mm) se enrolla ${r.conc?'en una plantilla o directamente sobre el diente':'en una plantilla'}. Espira ${Math.max(1,Math.min(r.Nb,Math.ceil(p*r.Nb)))} de ${r.Nb}. Quedan dos puntas libres: P (principio) y F (fin). Se necesitan ${r.coils.length} bobinas iguales.`+(r.Nb>vis?` Se dibujan ${vis} vueltas.`:''),6,p=>{});
+  coils.forEach((k,i)=>S0(i?'':'Inserción',`Bobina ${i+1} de ${coils.length}: fase ${NAME[k.c.ph]}`,()=>`Grupo ${k.c.g.id}, polaridad ${k.c.g.pol>0?'+':'−'}. Lados en las ranuras ${k.c.s+1} y ${k.c.e+1}${r.conc?'':` (paso 1 a ${r.y+1})`}. Sus puntas P (blanca) y F (amarilla) quedan libres al frente.`+(k.up?` El lado de la ranura ${k.c.s+1} queda en espera: debajo todavía falta el lado inferior de otra bobina.`:r.conc?` Rodea el diente entre ambas ranuras.${r.lay===2?' Comparte cada ranura con la bobina vecina, con un separador entre ellas.':''}`:dbl?` Lado inferior en la ${k.c.e+1}; lado superior en la ${k.c.s+1}, sobre una bobina ya puesta y con un separador aislante entre ambas.`:''),Math.min(1.6,Math.max(0.6,45/coils.length)),()=>{}));
   if(dbl)S0('Cierre',`Bajar los ${waits.length} lados en espera`,()=>'Con todas las capas inferiores ya ocupadas, los lados levantados bajan a la capa superior. Antes de bajar cada lado se pone un separador aislante entre las dos capas.',4,()=>{});
   S0(dbl?'':'Cierre','Cuñas de ranura',()=>'Una cuña cierra cada ranura para que los conductores no se salgan ni vibren.',4,p=>seq(wed,p,(m,q)=>m.visible=q>0));
   const nIn=LK.inner.length,iG=nIn?st.length:-1,iF=st.length+(nIn?1:0);
@@ -500,7 +527,7 @@ function buildWind(){
   };
   $('wS').max=st.length;
   $('wJump').innerHTML=st.map((x,i)=>x.k?`<button data-i="${i}">${x.k}</button>`:'').join('');
-  W.pos=Math.min(W.pos,st.length);if(W.reset!==r.Z+'-'+r.P+'-'+r.lay+'-'+r.y){W.pos=0;W.reset=r.Z+'-'+r.P+'-'+r.lay+'-'+r.y}
+  W.pos=Math.min(W.pos,st.length);if(W.reset!==r.Z+'-'+r.P+'-'+r.lay+r.conc+'-'+r.y){W.pos=0;W.reset=r.Z+'-'+r.P+'-'+r.lay+r.conc+'-'+r.y}
   W.apply(W.pos);
 }
 function windPlay(on){W.play=on;$('wPlay').textContent=on?'Pausar':'Reproducir';W.last=performance.now()}
@@ -517,66 +544,71 @@ $('wJump').onclick=e=>{const b=e.target.closest('button');if(b){W.pos=+b.dataset
 
 /* ---------- ejemplos ---------- */
 const ETA={0.75:[80.7,82.5,78.9,75],1.1:[82.7,84.1,81,77.7],1.5:[84.2,85.3,82.5,79.7],2.2:[85.9,86.7,84.3,81.9],3:[87.1,87.7,85.6,83.5],4:[88.1,88.6,86.8,84.8],5.5:[89.2,89.6,88,86.2],7.5:[90.1,90.4,89.1,87.3],11:[91.2,91.4,90.3,88.6],15:[91.9,92.1,91.2,89.6],18.5:[92.4,92.6,91.7,90.1],22:[92.7,93,92.2,90.6],30:[93.3,93.6,92.9,91.3],37:[93.7,93.9,93.3,91.8],45:[94,94.2,93.7,92.2],55:[94.3,94.6,94.1,92.5]};
-const POW=Object.keys(ETA).map(Number).sort((a,b)=>a-b),POL=[2,4,6,8];
-let ex={k:2.2,P:4,V:380,Z:0}; // Z:0 = ranuras sugeridas
-const autoZ=(k,P)=>{const b=k>=11;return{2:b?36:24,4:b?48:36,6:b?54:36,8:b?72:48}[P]};
-const slotsFor=P=>[12,18,24,27,30,36,42,45,48,54,60,63,72].filter(Z=>{const q=Z/(3*P);return q>=1&&q<=8&&Number.isInteger(Z/(3*gcd(Z,P/2)))});
+const POW=Object.keys(ETA).map(Number).sort((a,b)=>a-b),POL=[2,4,6,8],POLS=[4,6,8,10,14,16,20];
+let ex={k:2.2,P:4,V:380,Z:0,m:'I',n:1500};const xS=()=>ex.m==='S',pol=()=>xS()?POLS:POL,rpm=P=>xS()?ex.n:6000/P; // Z:0 = ranuras sugeridas
+const autoZ=(k,P)=>{if(xS())return{4:6,6:9,8:12,10:12,14:12,16:18,20:18}[P];const b=k>=11;return{2:b?36:24,4:b?48:36,6:b?54:36,8:b?72:48}[P]};
+const slotsFor=P=>xS()?[6,9,12,15,18,21,24,27,30,36].filter(Z=>concOk(Z,P,2)):[12,18,24,27,30,36,42,45,48,54,60,63,72].filter(Z=>{const q=Z/(3*P);return q>=1&&q<=8&&Number.isInteger(Z/(3*gcd(Z,P/2)))});
 const useZ=(k,P,Z)=>Z&&slotsFor(P).includes(Z)?Z:autoZ(k,P);
 function preset(k,P,V,Z){
+  if(xS()){const g=Math.log(k/0.75)/Math.log(55/0.75),eta=0.87+0.08*g,Alin=16000+16000*g,ns=ex.n/60,Sin=k*1000/(eta*0.95),C=Math.PI**2/Math.SQRT2*0.93*0.85*Alin,D=Math.cbrt(Sin/(C*ns*0.8));
+    return{k,P,V,Alin,Sin,v:{mach:'S',lay:'2c',Z,P,y:1,D:(D*100).toFixed(1),L:(D*80).toFixed(1),As:100,f:+(ex.n*P/120).toFixed(2),VL:V,cx:'Y',mlt:0,Pk:k,eta:eta.toFixed(3),fp:'0.95',Bd:0.85,J:5.5,h:1},a:1}}
   const i=POL.indexOf(P),eta=ETA[k][i]/100,g=Math.log(k/0.75)/Math.log(55/0.75);
   const fp=[0.82,0.75,0.68,0.6][i]+[0.07,0.1,0.14,0.17][i]*g,Alin=16000+16000*g,B=B0[P];
   const y=Math.round(Z/P*5/6),ns=100/P,Sin=k*1000/(eta*fp);
   // S = (π²/√2)·kw·Bmáx·A·D²·L·n
   const C=Math.PI**2/Math.SQRT2*0.93*B*Alin,lam=1.2;
   const D=Math.cbrt(Sin/(C*ns)*P/(lam*Math.PI)),L=lam*Math.PI*D/P;
-  return{k,P,V,Alin,Sin,v:{Z,P,lay:2,y,D:(D*100).toFixed(1),L:(L*100).toFixed(1),As:100,f:50,VL:V,cx:k<=3?'Y':'D',mlt:0,Pk:k,eta:eta.toFixed(3),fp:fp.toFixed(2),Bd:B,J:5.5,h:1},a:1};
+  return{k,P,V,Alin,Sin,v:{mach:'I',lay:'2',Z,P,y,D:(D*100).toFixed(1),L:(L*100).toFixed(1),As:100,f:50,VL:V,cx:k<=3?'Y':'D',mlt:0,Pk:k,eta:eta.toFixed(3),fp:fp.toFixed(2),Bd:B,J:5.5,h:1},a:1};
 }
-function apply(o){Object.entries(o.v).forEach(([i,v])=>$(i).value=v);paths();$('a').value=o.a;if(!$('a').value)$('a').selectedIndex=0}
+function apply(o){setFields({...o.v,a:o.a})}
 const memo={};
 function solve(k,P,V,z){const Z=useZ(k,P,z); // usa calc() con los campos y luego los restaura
-  const key=[k,P,V,Z].join();if(memo[key])return memo[key];
+  const key=[k,P,V,Z,ex.m,ex.n].join();if(memo[key])return memo[key];
   const keep=ids().map(e=>[e,e.value]),m0=mode;mode='dis';
   const o=preset(k,P,V,Z);apply(o);
   const as=[...$('a').options].map(x=>+x.value);let best=null;
-  for(const a of as){o.a=a;apply(o);const r=calc(),e=Math.abs(r.B/B0[P]-1);if(!best||e<best.e-1e-9)best={a,e};if(e<0.04)break}
+  for(const a of as){o.a=a;apply(o);const r=calc(),e=Math.abs(r.B/o.v.Bd-1);if(!best||e<best.e-1e-9)best={a,e};if(e<0.04)break}
   o.a=best.a;let r;
   for(let h=1;h<=12;h++){o.v.h=h;apply(o);r=calc();if(!r.short&&r.awg>=16)break}
   o.v.As=Math.ceil(r.cps*r.h*area(r.d)/(k<10?0.38:0.42));apply(o);r=calc();
-  mode=m0;keep.forEach(([e,v])=>{if(e.id!=='a')e.value=v});paths();const pa=keep.find(x=>x[0].id==='a');$('a').value=pa[1];if(!$('a').value)$('a').selectedIndex=0;
+  mode=m0;setFields(Object.fromEntries(keep.map(([e,v])=>[e.id,v])));
   return memo[key]={o,r};
 }
 function exRows(list,name,cur){
   return `<table style="min-width:520px"><tr><th>${name}</th><th>I línea</th><th>D × L (cm)</th><th>Z</th><th>Esp./bob.</th><th>Hilo</th><th>Cobre</th><th>rpm sinc.</th></tr>`+list.map(([lab,k,P])=>{const {r}=solve(k,P,ex.V,ex.Z);
-    return `<tr data-k="${k}" data-q="${P}" tabindex="0" style="cursor:pointer;${lab===cur?'background:var(--soft);font-weight:600':''}"><td>${F(lab)}</td><td>${F(r.IL,1)} A</td><td>${F(r.D*100,1)} × ${F(r.L*100,1)}</td><td>${r.Z}</td><td>${r.Nb}</td><td>${r.h}×AWG ${r.awg}</td><td>${F(r.mass,1)} kg</td><td>${F(6000/P,0)}</td></tr>`}).join('')+'</table>';
+    return `<tr data-k="${k}" data-q="${P}" tabindex="0" style="cursor:pointer;${lab===cur?'background:var(--soft);font-weight:600':''}"><td>${F(lab)}</td><td>${F(r.IL,1)} A</td><td>${F(r.D*100,1)} × ${F(r.L*100,1)}</td><td>${r.Z}</td><td>${r.Nb}</td><td>${r.h}×AWG ${r.awg}</td><td>${F(r.mass,1)} kg</td><td>${F(rpm(P),0)}</td></tr>`}).join('')+'</table>';
 }
 function examples(){
   const bar=(id,l,cur,t)=>{$(id).innerHTML=l.map(x=>`<button data-x="${x}" class="${x===cur?'on':''}">${t(x)}</button>`).join('')};
   const sc=$('eP').scrollLeft;
-  bar('eP',POW,ex.k,x=>F(x)+' kW');bar('eQ',POL,ex.P,x=>`${x} polos · ${F(6000/x,0)} rpm`);bar('eZ',slotsFor(ex.P),useZ(ex.k,ex.P,ex.Z),x=>x+(x===autoZ(ex.k,ex.P)?' (sugeridas)':''));bar('eV',[380,400],ex.V,x=>x+' V, 50 Hz');$('eP').scrollLeft=sc;
+  bar('eM',['I','S'],ex.m,x=>x==='I'?'Inducción, distribuido':'Síncrona, concentrado');bar('eN',[1000,1500,3000],ex.n,x=>F(x,0)+' rpm');$('eNb').classList.toggle('hide',!xS());
+  bar('eP',POW,ex.k,x=>F(x)+' kW');bar('eQ',pol(),ex.P,x=>xS()?`${x} polos`:`${x} polos · ${F(rpm(x),0)} rpm`);bar('eZ',slotsFor(ex.P),useZ(ex.k,ex.P,ex.Z),x=>x+(x===autoZ(ex.k,ex.P)?' (sugeridas)':''));bar('eV',[380,400],ex.V,x=>x+(xS()?' V, variador':' V, 50 Hz'));$('eP').scrollLeft=sc;
   const {o,r}=solve(ex.k,ex.P,ex.V,ex.Z);
   const pitch=Math.PI*r.D*1000/r.Z,fr=!Number.isInteger(r.q);
-  $('eZn').innerHTML=`q = ${F(r.q,3)} ranuras por polo y fase${fr?' (devanado fraccionario: grupos de distinto tamaño)':''}. Paso de ranura: ${F(pitch,1)} mm.`+(pitch<6?' <span class="bad">Muy angosto: poco realista para este diámetro.</span>':'')+(pitch>25?' <span class="bad">Ranuras muy separadas: sobre los 25 mm que recomiendan los textos.</span>':'')+(r.q===1?' <span class="bad">Con q = 1 el campo tiene más armónicos.</span>':'')+(Math.abs(r.B/B0[ex.P]-1)>0.1?` <span class="bad">B se aleja del objetivo de ${F(B0[ex.P])} T porque las espiras deben ser enteras.</span>`:'');
-  $('eOut').innerHTML=kv([['Motor',`${F(ex.k)} kW (${F(ex.k/0.7457,1)} hp)`],['Velocidad síncrona',F(6000/ex.P,0)+' rpm'],['Corriente de línea',F(r.IL,2)+' A'],['η / cos φ',`${F(+o.v.eta*100,1)} % / ${o.v.fp.replace('.',',')}`],['Ranuras, paso',`${r.Z}, 1 a ${r.y+1}`],['Conexión, vías',`${r.cx==='Y'?'Estrella':'Triángulo'}, ${r.a}`],['Diámetro × largo',`${F(r.D*100,1)} × ${F(r.L*100,1)} cm`],['Espiras por bobina',r.Nb],['Hilo',`${r.h} × AWG ${r.awg}`],['B resultante',F(r.B,3)+' T'],['Cobre aproximado',F(r.mass,2)+' kg']]);
+  $('eZn').innerHTML=`q = ${F(r.q,3)} ranuras por polo y fase${r.conc?` (concentrado, kw = ${F(r.kw,3)})`:fr?' (devanado fraccionario: grupos de distinto tamaño)':''}. Paso de ranura: ${F(pitch,1)} mm.`+(pitch<6?' <span class="bad">Muy angosto: poco realista para este diámetro.</span>':'')+(r.conc&&gcd(r.Z,r.P)===1?' <span class="bad">Sin divisor común con los polos: fuerza radial desequilibrada.</span>':'')+(pitch>25&&!r.conc?' <span class="bad">Ranuras muy separadas: sobre los 25 mm que recomiendan los textos.</span>':'')+(r.q===1?' <span class="bad">Con q = 1 el campo tiene más armónicos.</span>':'')+(Math.abs(r.B/o.v.Bd-1)>0.1?` <span class="bad">B se aleja del objetivo de ${F(+o.v.Bd)} T porque las espiras deben ser enteras.</span>`:'');
+  $('eOut').innerHTML=kv([['Motor',`${F(ex.k)} kW (${F(ex.k/0.7457,1)} hp)`],['Velocidad síncrona',F(rpm(ex.P),0)+' rpm'],['Frecuencia',F(+o.v.f,1)+' Hz'+(o.v.f>200?' (alta: exige chapa delgada)':'')],['Corriente de línea',F(r.IL,2)+' A'],['η / cos φ',`${F(+o.v.eta*100,1)} % / ${o.v.fp.replace('.',',')}`],['Ranuras, paso',`${r.Z}, 1 a ${r.y+1}`],['Conexión, vías',`${r.cx==='Y'?'Estrella':'Triángulo'}, ${r.a}`],['Diámetro × largo',`${F(r.D*100,1)} × ${F(r.L*100,1)} cm`],['Espiras por bobina',r.Nb],['Hilo',`${r.h} × AWG ${r.awg}`],['B resultante',F(r.B,3)+' T'],['Cobre aproximado',F(r.mass,2)+' kg']]);
   $('eT1').textContent=`Escala de potencia, con ${ex.P} polos`;$('eTab1').innerHTML=exRows(POW.map(k=>[k,k,ex.P]),'kW',ex.k);
-  $('eT2').textContent=`Cambio de polos, con ${F(ex.k)} kW`;$('eTab2').innerHTML=exRows(POL.map(P=>[P,ex.k,P]),'Polos',ex.P);
+  $('eT2').textContent=`Cambio de polos, con ${F(ex.k)} kW`;$('eTab2').innerHTML=exRows(pol().map(P=>[P,ex.k,P]),'Polos',ex.P);
   $('eT3').textContent=`Cambio de ranuras, con ${F(ex.k)} kW y ${ex.P} polos`;
   $('eTab3').innerHTML='<table style="min-width:520px"><tr><th>Z</th><th>q</th><th>Paso</th><th>kw</th><th>Esp./bob.</th><th>Hilo</th><th>Área ranura</th><th>B</th></tr>'+slotsFor(ex.P).map(Z=>{const x=solve(ex.k,ex.P,ex.V,Z).r;return `<tr data-k="${ex.k}" data-q="${ex.P}" data-z="${Z}" tabindex="0" style="cursor:pointer;${Z===r.Z?'background:var(--soft);font-weight:600':''}"><td>${Z}</td><td>${F(x.q,3)}</td><td>1 a ${x.y+1}</td><td>${F(x.kw,3)}</td><td>${x.Nb}</td><td>${x.h}×AWG ${x.awg}</td><td>${F(x.As,0)} mm²</td><td>${F(x.B,3)} T</td></tr>`}).join('')+'</table>';
-  const a=solve(ex.k,2,ex.V).r,b=solve(ex.k,8,ex.V).r;
-  $('eTxt').innerHTML=`<b>Qué observar.</b> Más polos: menos velocidad y, para igual potencia, más par, por eso crece el motor. Con ${F(ex.k)} kW, el volumen D²·L pasa de ${F(a.D*a.D*a.L*1e6,0)} cm³ con 2 polos a ${F(b.D*b.D*b.L*1e6,0)} cm³ con 8, y la corriente de ${F(a.IL,1)} a ${F(b.IL,1)} A. Más potencia: más sección de cobre y menos espiras por bobina, con saltos donde cambia la conexión, el número de ranuras o las vías en paralelo. Más ranuras: mejor reparto del campo y ranuras más pequeñas, con menos espiras por bobina.`;
-  $('eSt').innerHTML=`S = P/(η·cosφ) = ${F(o.Sin,0)} VA<br>n = 100/polos = ${F(100/ex.P,2)} rev/s<br>S = (π²/√2)·kw·B·A·D²·L·n<br>kw ≈ 0,93; A = ${F(o.Alin,0)} A/m; L = 1,2·π·D/polos<br>→ D = ${o.v.D.replace('.',',')} cm; L = ${o.v.L.replace('.',',')} cm<br>Espiras, hilo y B: mismas fórmulas de la pestaña Resultados.`;
+  const a=solve(ex.k,pol()[0],ex.V).r,b=solve(ex.k,pol()[pol().length-1],ex.V).r;
+  $('eTxt').innerHTML=xS()?`<b>Qué observar.</b> A igual velocidad, más polos exigen más frecuencia: de ${F(a.f,0)} Hz con ${a.P} polos a ${F(b.f,0)} Hz con ${b.P}. El par no cambia, así que el diámetro se mantiene, pero hay menos flujo por polo. El factor kw depende de la combinación: con 12 ranuras, 10 polos dan 0,933 y 8 polos solo 0,866.`:`<b>Qué observar.</b> Más polos: menos velocidad y, para igual potencia, más par, por eso crece el motor. Con ${F(ex.k)} kW, el volumen D²·L pasa de ${F(a.D*a.D*a.L*1e6,0)} cm³ con 2 polos a ${F(b.D*b.D*b.L*1e6,0)} cm³ con 8, y la corriente de ${F(a.IL,1)} a ${F(b.IL,1)} A. Más potencia: más sección de cobre y menos espiras por bobina, con saltos donde cambia la conexión, el número de ranuras o las vías en paralelo. Más ranuras: mejor reparto del campo y ranuras más pequeñas, con menos espiras por bobina.`;
+  $('eSt').innerHTML=xS()?`S = P/(η·cosφ) = ${F(o.Sin,0)} VA<br>f = n·polos/120 = ${F(+o.v.f,1)} Hz<br>S = (π²/√2)·kw·B·A·D²·L·n, con L = 0,8·D, kw ≈ 0,93 y A = ${F(o.Alin,0)} A/m<br>→ D = ${o.v.D.replace('.',',')} cm; L = ${o.v.L.replace('.',',')} cm`:`S = P/(η·cosφ) = ${F(o.Sin,0)} VA<br>n = 100/polos = ${F(100/ex.P,2)} rev/s<br>S = (π²/√2)·kw·B·A·D²·L·n<br>kw ≈ 0,93; A = ${F(o.Alin,0)} A/m; L = 1,2·π·D/polos<br>→ D = ${o.v.D.replace('.',',')} cm; L = ${o.v.L.replace('.',',')} cm<br>Espiras, hilo y B: mismas fórmulas de la pestaña Resultados.`;
 }
 function loadEx(m,tab){
   const {o,r}=solve(ex.k,ex.P,ex.V,ex.Z);apply(o);
-  $('Nb').value=r.Nb;$('dw').value=r.d.toFixed(2);$('hr').value=r.h;$('In').value=r.IL.toFixed(2);$('V2').value=ex.V;$('f2').value=50;$('awg2').value=r.awg;
-  $('src').textContent=`Ejemplo cargado: ${F(ex.k)} kW, ${ex.P} polos, ${r.Z} ranuras, ${ex.V} V.`;
+  $('Nb').value=r.Nb;$('dw').value=r.d.toFixed(2);$('hr').value=r.h;$('In').value=r.IL.toFixed(2);$('V2').value=ex.V;$('f2').value=o.v.f;$('awg2').value=r.awg;
+  $('src').textContent=`Ejemplo cargado: ${xS()?'síncrono':'inducción'}, ${F(ex.k)} kW, ${ex.P} polos, ${r.Z} ranuras, ${ex.V} V.`;
   setMode(m);setTab(tab);scrollTo(0,0);
 }
-[['eP','k'],['eQ','P'],['eZ','Z'],['eV','V']].forEach(([i,p])=>$(i).onclick=e=>{const b=e.target.closest('button');if(b){ex[p]=+b.dataset.x;if(ex.Z&&(!slotsFor(ex.P).includes(ex.Z)||p==='Z'&&ex.Z===autoZ(ex.k,ex.P)))ex.Z=0;examples()}});
+[['eP','k'],['eQ','P'],['eN','n'],['eZ','Z'],['eV','V']].forEach(([i,p])=>$(i).onclick=e=>{const b=e.target.closest('button');if(b){ex[p]=+b.dataset.x;if(ex.Z&&(!slotsFor(ex.P).includes(ex.Z)||p==='Z'&&ex.Z===autoZ(ex.k,ex.P)))ex.Z=0;examples()}});
+$('eM').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.x!==ex.m){ex.m=b.dataset.x;ex.Z=0;ex.P=xS()?10:4;examples()}};
 ['eTab1','eTab2','eTab3'].forEach(i=>{const f=e=>{const t=e.target.closest('tr[data-k]');if(t&&(e.type==='click'||e.key==='Enter')){ex.k=+t.dataset.k;ex.P=+t.dataset.q;if(t.dataset.z)ex.Z=+t.dataset.z;if(ex.Z&&!slotsFor(ex.P).includes(ex.Z))ex.Z=0;examples()}};$(i).onclick=f;$(i).onkeydown=f});
 $('eDis').onclick=()=>loadEx('dis','datos');$('eReb').onclick=()=>loadEx('reb','datos');$('e3d').onclick=()=>loadEx('dis','t3d');
 
 /* ---------- interfaz ---------- */
 function update(){
+  wasC=isC();paths();$('machN').textContent=isS()?'Síncrona: el rotor (imanes o excitación) impone el flujo. Fije la frecuencia según la velocidad: f = rpm·polos/120. B, rendimiento y cos φ sugeridos suponen imanes permanentes; en rotor bobinado use sus propios datos.':'Inducción: B sugerida según el número de polos. Rendimiento y cos φ son estimaciones iniciales.';
   S=calc();$('alert').classList.toggle('hide',!S.err);
   if(S.err){$('alert').textContent=S.err;['quick','full','dev','tbl','wires','box','steps'].forEach(i=>$(i).innerHTML='');$('ficha').value='';if(T3)while(T3.root.children.length)T3.root.remove(T3.root.children[0]);return}
   texts();grpList();dev();wires();build3();
@@ -595,7 +627,13 @@ function setPhase(p){phase=p;document.querySelectorAll('#ph button,#ph2 button')
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='ej')return setTab('ej');setMode(m);if(tab==='ej')setTab('datos')});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 document.querySelectorAll('#ph button,#ph2 button').forEach(b=>b.onclick=()=>setPhase(b.dataset.p));
-$('datos').addEventListener('change',e=>{if(e.target.id==='P')$('Bd').value=B0[num('P')];if(['Z','P','lay'].includes(e.target.id)){const t=num('Z')/num('P');$('y').value=Math.max(1,num('lay')===2?Math.round(t*5/6):Math.round(t))}update()});
+let wasC=false;
+$('datos').addEventListener('change',e=>{const id=e.target.id;
+  if(id==='mach'){$('eta').value=isS()?0.9:0.84;$('fp').value=isS()?0.95:0.8}
+  if(id==='lay'&&isC()!==wasC){$('Z').value=isC()?12:36;$('P').innerHTML=`<option>${isC()?10:4}</option>`}
+  if(['mach','lay','Z'].includes(id))fillP();
+  if(['mach','lay','Z','P'].includes(id)){$('Bd').value=bRef(num('P'));const t=num('Z')/num('P');$('y').value=isC()?1:Math.max(1,layN()===2?Math.round(t*5/6):Math.round(t))}
+  update()});
 $('grp').onchange=build3;$('op').oninput=build3;
 $('core').onclick=e=>{e.target.classList.toggle('on');if(T3&&T3.core)T3.core.visible=e.target.classList.contains('on')};
 $('lnk').onclick=e=>{e.target.classList.toggle('on');build3()};
@@ -606,7 +644,7 @@ $('vIso').onclick=()=>view(0.45,-0.55);$('vFront').onclick=()=>view(0,0);$('vSid
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('ficha').value);$('copy').textContent='Copiada'}catch(e){$('ficha').select();$('copy').textContent='Seleccionada: copie manualmente'}setTimeout(()=>$('copy').textContent='Copiar ficha',2000)};
 const ids=()=>[...document.querySelectorAll('#datos input,#datos select')];
 window.claude?.hot?.snapshot(()=>({mode,ex,src:$('src').textContent,v:ids().map(e=>[e.id,e.value])}));
-const start=d=>{if(d&&d.ex){ex=d.ex;$('src').textContent=d.src}if(d&&d.v){d.v.forEach(([i,v])=>{if($(i))$(i).value=v});paths();const a=d.v.find(x=>x[0]==='a');if(a){$('a').value=a[1];if(!$('a').value)$('a').selectedIndex=0}}setMode(d&&d.mode||'dis')};
+const start=d=>{if(d&&d.ex){ex={m:'I',n:1500,...d.ex};$('src').textContent=d.src}if(d&&d.v)setFields(Object.fromEntries(d.v));else{fillP();paths()}setMode(d&&d.mode||'dis')};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script>
 </body>
