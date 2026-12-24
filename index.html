@@ -9,14 +9,14 @@
 // tema: manda lo elegido con el botón; si no, el del visor o el del dispositivo
 const TEMA={k:'tema',mq:matchMedia('(prefers-color-scheme:dark)'),
   get(){try{const t=localStorage.getItem(this.k);if(t==='dark'||t==='light')return t}catch(e){}return this.own||null},
-  apply(){const R=document.documentElement,t=this.get()||R.dataset.theme||(this.mq.matches?'dark':'light');if(R.dataset.tema!==t)R.dataset.tema=t;const b=document.getElementById('tema');if(b)b.setAttribute('aria-label',b.title=t==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro')},
+  apply(){const R=document.documentElement,t=this.get()||R.dataset.theme||(this.mq.matches?'dark':'light');const n=R.dataset.tema!==t;if(n)R.dataset.tema=t;const b=document.getElementById('tema');if(b)b.setAttribute('aria-label',b.title=t==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro');if(n&&self.temaCambio)temaCambio()},
   flip(){this.own=document.documentElement.dataset.tema==='dark'?'light':'dark';try{localStorage.setItem(this.k,this.own)}catch(e){}this.apply()}};
 TEMA.apply();TEMA.mq.addEventListener('change',()=>TEMA.apply());new MutationObserver(()=>TEMA.apply()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 </script>
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--ink:#1b1f24;--mut:#5d6673;--line:#d5dce5;--acc:#1f5f99;--soft:#eaf2fa;--A:#d9443f;--B:#279a55;--C:#3a6fd8}
-:root{color-scheme:light}:root[data-tema=dark]{color-scheme:dark;--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39}
-@media(prefers-color-scheme:dark){:root:not([data-tema]){color-scheme:dark;--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39}}
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1b1f24;--mut:#5d6673;--line:#d5dce5;--acc:#1f5f99;--soft:#eaf2fa;--v3:#e6ebf2;--A:#d9443f;--B:#279a55;--C:#3a6fd8}
+:root{color-scheme:light}:root[data-tema=dark]{color-scheme:dark;--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39;--v3:#171c23}
+@media(prefers-color-scheme:dark){:root:not([data-tema]){color-scheme:dark;--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39;--v3:#171c23}}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .w{max-width:760px;margin:0 auto;padding:10px}
@@ -36,7 +36,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:var(--card)}
 .out{background:var(--soft);border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
 .kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px}.kv b{text-align:right}
 .bad{color:var(--A);font-weight:600}.good{color:var(--B);font-weight:600}
-#v3{width:100%;height:min(95vw,480px);border-radius:12px;background:#171c23;touch-action:none;overflow:hidden;cursor:grab}
+#v3{width:100%;height:min(95vw,480px);border-radius:12px;background:var(--v3);touch-action:none;overflow:hidden;cursor:grab}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 svg{display:block}svg text{fill:var(--ink);font-size:11px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
@@ -165,7 +165,7 @@ p,li,.out,details,summary,button,.mut,h3,table{font-size:18px}h1{font-size:30px}
 </div><div>
 <div class="bar"><button id="vIso">Perspectiva</button><button id="vFront">Frontal</button><button id="vSide">Lateral</button><button id="core" class="on">Núcleo</button><button id="lnk">Uniones</button><button id="anim">Animar corriente</button><button id="spin">Auto giro</button></div>
 <div class="g"><label>Mostrar un solo grupo<select id="grp"></select></label><label>Transparencia del núcleo<input id="op" type="range" min="0.05" max="1" step="0.05" value="0.35"></label></div>
-<p class="mut">Rojo: U. Verde: V. Azul: W. Con la animación, el brillo sigue la corriente de cada fase y las flechas amarillas apuntan a los polos norte del estator, que giran. Cada bobina se dibuja con dos vueltas y sus dos puntas al frente; el botón Uniones muestra u oculta las conexiones. Geometría esquemática, no a escala de fabricación.</p>
+<p class="mut">Rojo: U. Verde: V. Azul: W. Con la animación, el brillo sigue la corriente de cada fase y las flechas que salen del centro apuntan a los polos norte del estator, que giran. Cada bobina se dibuja con dos vueltas y sus dos puntas al frente; el botón Uniones muestra u oculta las conexiones. Geometría esquemática, no a escala de fabricación.</p>
 </div></div>
 </section>
 
@@ -624,12 +624,16 @@ function wires(){
 
 /* ---------- 3D ---------- */
 let T3=null;
+// colores del 3D según el tema
+const COL3={dark:{bg:0x171c23,core:0x9aa7b8,txt:'#ffffff',f:'#ffd54a',t:'#ffd54a',lin:0xf1e3b0,nP:'blanca',nF:'amarilla'},light:{bg:0xe6ebf2,core:0x74839a,txt:'#1b1f24',f:'#a85400',t:'#1b1f24',lin:0xd6b04a,nP:'negra',nF:'naranja'}};
+const c3=()=>COL3[document.documentElement.dataset.tema]||COL3.dark,hex3=c=>parseInt(c.slice(1),16);
+function temaCambio(){if(T3&&S&&!S.err&&(tab==='t3d'||tab==='wind'))build3()}
 function init3(){
   if(T3||!window.THREE)return;
   const el=$('v3');let ren;
   try{ren=new THREE.WebGLRenderer({antialias:true})}catch(e){return}
   ren.setPixelRatio(Math.min(devicePixelRatio,2));el.appendChild(ren.domElement);
-  const sc=new THREE.Scene();sc.background=new THREE.Color(0x171c23);
+  const sc=new THREE.Scene();sc.background=new THREE.Color(c3().bg);
   const cam=new THREE.PerspectiveCamera(35,1,0.1,200);
   sc.add(new THREE.HemisphereLight(0xffffff,0x445066,0.9));const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(5,8,10);sc.add(dl);
   const root=new THREE.Group();sc.add(root);
@@ -665,7 +669,7 @@ function addCore(r){
     const pts=[P(a-da/2,Ri),P(a-o,Ri),P(a-o,Rs),P(a,Rs),P(a+o,Rs),P(a+o,Ri),P(a+da/2,Ri)];
     pts.forEach((q,k)=>(i===0&&k===0)?hole.moveTo(...q):hole.lineTo(...q))}
   sh.holes.push(hole);
-  const op=num('op'),core=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:Len,bevelEnabled:false,curveSegments:64}),new THREE.MeshStandardMaterial({color:0x9aa7b8,metalness:0.3,roughness:0.6,transparent:true,opacity:op,depthWrite:op>0.95}));
+  const op=num('op'),core=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:Len,bevelEnabled:false,curveSegments:64}),new THREE.MeshStandardMaterial({color:c3().core,metalness:0.3,roughness:0.6,transparent:true,opacity:op,depthWrite:op>0.95}));
   core.position.z=-Len/2;core.visible=$('core').classList.contains('on');g.add(core);T3.core=core;
 }
 function coilGeo(r,c,lift){
@@ -700,14 +704,15 @@ function links3(r){
     for(let k=0;k<r.a;k++){const q=G.slice(k*per,k*per+per);A.push(term(q[0],inn(q[0])));B.push(term(q[per-1],out(q[per-1])));
       for(let j=0;j<per-1;j++){js.push(arc(term(q[j],out(q[j])),term(q[j+1],inn(q[j+1])),hi));txt.push(`${out(q[j])} de ${q[j].id} con ${inn(q[j+1])} de ${q[j+1].id}`)}}
     for(const E of [A,B])for(let k=1;k<E.length;k++){js.push(arc(E[k-1],E[k],hi+3));if(k===1)txt.push(E===A?`se unen los ${r.a} comienzos de vía`:`se unen los ${r.a} finales de vía`)}
-    const ends=[A[0],B[0]].map((x,i)=>{const a=sl(...x),R=rd(x[1]);return{m:mk([pos(a,R,zt),pos(a,R,zt+1.4),pos(a,R+0.1,zt+2.6)],h,0.12,[x]),l:label3(NAME[h]+(i+1),pos(a,R+0.2,zt+3.2),1.3,'#ffd54a')}});
+    const ends=[A[0],B[0]].map((x,i)=>{const a=sl(...x),R=rd(x[1]);return{m:mk([pos(a,R,zt),pos(a,R,zt+1.4),pos(a,R+0.1,zt+2.6)],h,0.12,[x]),l:label3(NAME[h]+(i+1),pos(a,R+0.2,zt+3.2),1.3,c3().t)}});
     return{h,js,txt,ends}});
   return{inner,phs};
 }
-function label3(txt,p,size,color){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d');x.fillStyle=color||'#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,32,32);
+function label3(txt,p,size,color){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d');x.fillStyle=color||c3().txt;x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=9;x.strokeStyle='#'+c3().bg.toString(16);x.strokeText(txt,32,32);x.fillText(txt,32,32);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));sp.position.copy(p);sp.scale.set(size,size,1);T3.root.add(sp);return sp}
 function slotLabels(r){const {Len}=geo3(r),pos=pos3(r);for(let i=0;i<r.Z;i+=r.Z>36?3:1)label3(i+1,pos(i,Ro+0.45,Len/2),0.8)}
 function build3(){
+  if(T3)T3.sc.background.setHex(c3().bg);
   if(tab==='wind')return buildWind();
   if(!T3||!S||S.err)return;const r=S,g=T3.root;
   clear3();
@@ -722,7 +727,7 @@ function build3(){
     L.phs.forEach(x=>{const v=!only&&shown(x.h);x.js.forEach(m=>{m.visible=v;T3.meshes.push(m)});x.ends.forEach(e=>{e.m.visible=e.l.visible=v;T3.meshes.push(e.m)})})}
   // fase del campo a partir de los conductores
   T3.a0=fieldA0(r);
-  T3.arrows=[];for(let n=0;n<r.p;n++){const a=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,0),3.3,0xffd54a,0.8,0.5);a.visible=T3.anim;g.add(a);T3.arrows.push(a)}
+  T3.arrows=[];for(let n=0;n<r.p;n++){const a=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,0),3.3,hex3(c3().f),0.8,0.5);a.visible=T3.anim;g.add(a);T3.arrows.push(a)}
   // marcas de ranura
   slotLabels(r);
 }
@@ -742,17 +747,17 @@ function buildWind(){
   const grow=(m,p)=>{m.visible=p>0;m.geometry.setDrawRange(0,Math.floor(m.userData.n*Math.min(1,p)/42)*42)};
   const slotBox=(i,rad,w,h,c)=>{const m=add(new THREE.BoxGeometry(w,h,Len+0.25),mat(c));m.position.copy(pos(i,rad,0));m.rotation.z=-i*da;return m};
   const lin=[],wed=[];
-  for(let i=0;i<r.Z;i++){lin.push(slotBox(i,Rs-0.03,Rs*da*0.42,0.05,0xf1e3b0));wed.push(slotBox(i,Ri+0.06,Ri*da*0.5,0.1,0xe0b060))}
+  for(let i=0;i<r.Z;i++){lin.push(slotBox(i,Rs-0.03,Rs*da*0.42,0.05,c3().lin));wed.push(slotBox(i,Ri+0.06,Ri*da*0.5,0.1,0xe0b060))}
   // plantilla: espiral que se va enrollando
   const vis=Math.min(r.Nb,16),sp=[new THREE.Vector3(-0.5,-5.6,0.5),new THREE.Vector3(-0.5,-4,0.5),new THREE.Vector3(-0.4,-3.1,0.4)];
   for(let k=0;k<=vis*24;k++){const t=k/24*2*Math.PI-Math.PI/2,e=1+0.65*k/(vis*24),n=Math.pow(Math.pow(Math.abs(Math.cos(t)),4)+Math.pow(Math.abs(Math.sin(t)),4),-0.25);sp.push(new THREE.Vector3(1.9*e*n*Math.cos(t),2.9*e*n*Math.sin(t),0))}
   sp.push(new THREE.Vector3(0.5,-5.1,0),new THREE.Vector3(0.6,-5.6,0));
   const mould=add(new THREE.BoxGeometry(3.5,5.5,0.5),mat(0x8a6a45)),spiral=tube3(sp,0xe8924a,0.05);[mould,spiral].forEach(o=>o.scale.set(1.4,1.4,1.4));
-  const mP=label3('P',new THREE.Vector3(-0.9,-8.5,0.7),1.5,'#ffffff'),mF=label3('F',new THREE.Vector3(1,-8.5,0),1.5,'#ffd54a');
+  const mP=label3('P',new THREE.Vector3(-0.9,-8.5,0.7),1.5,c3().txt),mF=label3('F',new THREE.Vector3(1,-8.5,0),1.5,c3().f);
   // bobinas, en orden de ranura; las primeras y dejan un lado en espera
   const list=[...r.coils].sort((a,b)=>a.s-b.s),dbl=r.lay===2&&!r.conc;
-  const coils=list.map(c=>{const wait=dbl&&c.s<r.y,m=add(coilGeo(r,c),mat(HEX[c.ph])),up=wait?add(coilGeo(r,c,true),mat(HEX[c.ph])):null;const tips=[];[m,up].forEach(o=>{if(o)for(const E of ['P','F']){const b=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),mat(E==='P'?0xffffff:0xffd54a));b.position.copy(tipPos(r,c,E));o.add(b);tips.push([E,b])}});
-    const lab=['P','F'].map(E=>{const l=label3(E,tipPos(r,c,E).add(new THREE.Vector3(0,0,0.9)),1.3,E==='P'?'#ffffff':'#ffd54a');l.visible=false;return l});
+  const coils=list.map(c=>{const wait=dbl&&c.s<r.y,m=add(coilGeo(r,c),mat(HEX[c.ph])),up=wait?add(coilGeo(r,c,true),mat(HEX[c.ph])):null;const tips=[];[m,up].forEach(o=>{if(o)for(const E of ['P','F']){const b=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),mat(hex3(E==='P'?c3().txt:c3().f)));b.position.copy(tipPos(r,c,E));o.add(b);tips.push([E,b])}});
+    const lab=['P','F'].map(E=>{const l=label3(E,tipPos(r,c,E).add(new THREE.Vector3(0,0,0.9)),1.3,E==='P'?c3().txt:c3().f);l.visible=false;return l});
     return{c,m,up,tips,lab,dir:pos(c.s+r.y/2,1,0)}});
   const waits=coils.filter(k=>k.up);
   const LK=links3(r),phs=LK.phs,joints=[...LK.inner,...phs.flatMap(x=>[...x.js,...x.ends.map(e=>e.m)])];
@@ -762,7 +767,7 @@ function buildWind(){
   S0('Núcleo','Núcleo limpio',()=>`Estator con ${r.Z} ranuras para ${r.P} polos. Se revisan las chapas y se eliminan rebabas y restos del bobinado anterior.`,3,()=>{});
   S0('Aislación','Aislación de ranura',()=>'Se coloca una lámina aislante en cada ranura. Separa el cobre del núcleo, que está a tierra.',4,p=>seq(lin,p,(m,q)=>m.visible=q>0));
   S0('Plantilla','Confección de las bobinas',p=>`El hilo (${r.h>1?r.h+' en paralelo, ':''}${F(r.d,2)} mm) se enrolla ${r.conc?'en una plantilla o directamente sobre el diente':'en una plantilla'}. Espira ${Math.max(1,Math.min(r.Nb,Math.ceil(p*r.Nb)))} de ${r.Nb}. Quedan dos puntas libres: P (principio) y F (fin). Se necesitan ${r.coils.length} bobinas iguales.`+(r.Nb>vis?` Se dibujan ${vis} vueltas.`:''),6,p=>{});
-  coils.forEach((k,i)=>S0(i?'':'Inserción',`Bobina ${i+1} de ${coils.length}: fase ${NAME[k.c.ph]}`,()=>`Grupo ${k.c.g.id}, polaridad ${k.c.g.pol>0?'+':'−'}. Lados en las ranuras ${k.c.s+1} y ${k.c.e+1}${r.conc?'':` (paso 1 a ${r.y+1})`}. Sus puntas P (blanca) y F (amarilla) quedan libres al frente.`+(k.up?` El lado de la ranura ${k.c.s+1} queda en espera: debajo todavía falta el lado inferior de otra bobina.`:r.conc?` Rodea el diente entre ambas ranuras.${r.lay===2?' Comparte cada ranura con la bobina vecina, con un separador entre ellas.':''}`:dbl?` Lado inferior en la ${k.c.e+1}; lado superior en la ${k.c.s+1}, sobre una bobina ya puesta y con un separador aislante entre ambas.`:''),Math.min(1.6,Math.max(0.6,45/coils.length)),()=>{}));
+  coils.forEach((k,i)=>S0(i?'':'Inserción',`Bobina ${i+1} de ${coils.length}: fase ${NAME[k.c.ph]}`,()=>`Grupo ${k.c.g.id}, polaridad ${k.c.g.pol>0?'+':'−'}. Lados en las ranuras ${k.c.s+1} y ${k.c.e+1}${r.conc?'':` (paso 1 a ${r.y+1})`}. Sus puntas P (${c3().nP}) y F (${c3().nF}) quedan libres al frente.`+(k.up?` El lado de la ranura ${k.c.s+1} queda en espera: debajo todavía falta el lado inferior de otra bobina.`:r.conc?` Rodea el diente entre ambas ranuras.${r.lay===2?' Comparte cada ranura con la bobina vecina, con un separador entre ellas.':''}`:dbl?` Lado inferior en la ${k.c.e+1}; lado superior en la ${k.c.s+1}, sobre una bobina ya puesta y con un separador aislante entre ambas.`:''),Math.min(1.6,Math.max(0.6,45/coils.length)),()=>{}));
   if(dbl)S0('Cierre',`Bajar los ${waits.length} lados en espera`,()=>'Con todas las capas inferiores ya ocupadas, los lados levantados bajan a la capa superior. Antes de bajar cada lado se pone un separador aislante entre las dos capas.',4,()=>{});
   S0(dbl?'':'Cierre','Cuñas de ranura',()=>'Una cuña cierra cada ranura para que los conductores no se salgan ni vibren.',4,p=>seq(wed,p,(m,q)=>m.visible=q>0));
   const nIn=LK.inner.length,iG=nIn?st.length:-1,iF=st.length+(nIn?1:0);
@@ -885,7 +890,7 @@ function setMode(m){mode=m;
   $('dHelp').textContent=m==='dis'?'Ingrese el núcleo y la potencia buscada: se calculan espiras, hilo y resistencia.':'Ingrese lo que midió al desarmar: se reconstruye el devanado, se verifica B y J, y puede cambiar tensión o alambre.';
   update();
 }
-function setTab(t){tab=t;markMode();document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('hide',s.id!==t));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='ej')examples();if(t!=='wind')windPlay(false);if(t==='t3d'||t==='wind'){$(t==='wind'?'wind3':'home3').appendChild($('v3'));init3();if(!T3)$('v3').innerHTML='<p style="color:#fff;padding:16px">No se pudo iniciar el 3D en este navegador. Los esquemas siguen disponibles.</p>';else{if(t==='wind')view(0.4,-0.5);build3()}}}
+function setTab(t){tab=t;markMode();document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('hide',s.id!==t));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='ej')examples();if(t!=='wind')windPlay(false);if(t==='t3d'||t==='wind'){$(t==='wind'?'wind3':'home3').appendChild($('v3'));init3();if(!T3)$('v3').innerHTML='<p style="padding:16px">No se pudo iniciar el 3D en este navegador. Los esquemas siguen disponibles.</p>';else{if(t==='wind')view(0.4,-0.5);build3()}}}
 function setPhase(p){phase=p;document.querySelectorAll('#ph button,#ph2 button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$('grp').value='';if(!S.err){grpList();dev();build3()}}
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='ej')return setTab('ej');setMode(m);if(tab==='ej')setTab('datos')});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
