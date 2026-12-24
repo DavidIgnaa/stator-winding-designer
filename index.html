@@ -215,27 +215,29 @@ body,.mut,h3,table,.foot,.top p,.leg{font-size:18px}h1{font-size:26px}.st,textar
 </section>
 
 <section class="tab hide" id="med">
-<h2>Medidas físicas</h2>
+<h2>Medidas del estator</h2>
 <div class="cols"><div class="fig">
+<div id="med3"></div>
+<div class="out" id="mdS" aria-live="polite"></div>
+<p class="mut">Arrastre para girar, pellizque o use la rueda para acercar. Toque una pieza o una cota para ver su medida.</p>
+<div class="bar"><button id="mvI">Perspectiva</button><button id="mvF">Frontal</button><button id="mvL">Lateral</button><button id="mvC" class="on">Corte</button><button id="mvD" class="on">Cotas</button></div>
+<details><summary>Ver planos en 2D</summary>
 <h3>Corte transversal</h3><div id="mdF"></div>
 <h3>Detalle radial ampliado</h3><p class="mut" id="mdZ"></p><div id="mdD"></div>
 <h3>Vista lateral y una espira</h3><div id="mdL"></div>
+</details>
 </div><div>
-<h3>Otras medidas de la máquina</h3><p class="mut" id="mdN"></p>
+<h3>Otra medida del estator</h3><p class="mut" id="mdN"></p>
 <div class="g" id="mdI">
 <label>Radio exterior Re (mm), 0 = estimar<input id="Re" type="number" value="0" min="0" step="1"></label>
-<label>Largo del entrehierro g (mm), 0 = estimar<input id="gap" type="number" value="0" min="0" step="0.1"></label>
-<label class="pm">Altura del imán hm (mm), 0 = estimar<input id="hm" type="number" value="0" min="0" step="0.5"></label>
-<label class="pm">Altura del yugo del rotor hr (mm), 0 = estimar<input id="hyr" type="number" value="0" min="0" step="0.5"></label>
 </div>
 <div class="out bad hide" id="mdE"></div>
-<h3>Todas las medidas</h3><p class="mut">Toque una fila para resaltarla en la figura.</p>
+<h3>Todas las medidas</h3><p class="mut">Toque una fila para resaltarla en el modelo.</p>
 <div id="mdT"></div>
 <h3>Datos que no son longitudes</h3><div class="out" id="mdK"></div>
 <details><summary>Cómo se estiman y qué se supone</summary>
-<p>El corte y la vista lateral están a escala. La <b>ranura</b> se dibuja ocupando la mitad del paso entre ranuras; su altura sale de esa suposición y del área útil ingresada. La forma real puede ser distinta.</p>
-<p>Con 0, el <b>radio exterior</b> y el <b>yugo del rotor</b> se estiman para que el yugo trabaje a 1,5 T con el flujo por polo calculado. El <b>entrehierro</b> y el <b>imán</b> son solo una proporción de dibujo: g = D/200 en inducción y D/120 en síncrona, con mínimos de 0,3 y 0,5 mm, y hm = 4·g. Son supuestos de esta herramienta, no un diseño: use los datos de su máquina.</p>
-<p>En síncronas se supone rotor interior con imanes montados en la superficie, que cubren 80 % del paso polar. En inducción no se dibujan las barras del rotor.</p>
+<p>El modelo 3D, el corte y la vista lateral están a escala; en 3D, un hilo muy fino se dibuja algo más grueso para que se vea. La <b>ranura</b> se dibuja ocupando la mitad del paso entre ranuras; su altura sale de esa suposición y del área útil ingresada. La forma real puede ser distinta.</p>
+<p>Con 0, el <b>radio exterior</b> se estima para que el yugo del estator trabaje a 1,5 T con el flujo por polo calculado. Es un supuesto de esta herramienta: use la medida de su máquina.</p>
 <p class="st">hs = √(R² + 2·As·Z/π) − R, con R = D/2<br>yugo = B·D/(2·p·1,5 T)</p></details>
 </div></div>
 </section>
@@ -712,7 +714,7 @@ let T3=null;
 // colores del 3D según el tema
 const COL3={dark:{bg:0x202326,core:0x9aa7b8,txt:'#ffffff',f:'#ffd54a',t:'#ffd54a',lin:0xf1e3b0,nP:'blanca',nF:'amarilla'},light:{bg:0xffffff,core:0x74839a,txt:'#1b1f24',f:'#a85400',t:'#1b1f24',lin:0xd6b04a,nP:'negra',nF:'naranja'}};
 const c3=()=>COL3[document.documentElement.dataset.tema]||COL3.dark,hex3=c=>parseInt(c.slice(1),16);
-function temaCambio(){if(T3&&S&&!S.err&&(tab==='t3d'||tab==='wind'))build3()}
+function temaCambio(){if(T3&&S&&!S.err&&(tab==='t3d'||tab==='wind'||tab==='med'))build3()}
 function init3(){
   if(T3||!window.THREE)return;
   const el=$('v3');let ren;
@@ -725,6 +727,7 @@ function init3(){
   T3={ren,sc,cam,root,rx:0.45,ry:-0.55,dist:27,meshes:[],core:null,arrows:[],anim:false,spin:false,t:0};
   const c=ren.domElement,pts=new Map();let pinch=0;
   c.style.touchAction='none';
+  let dn=null;c.addEventListener('pointerdown',e=>dn=pts.size?null:[e.clientX,e.clientY]);c.addEventListener('pointerup',e=>{if(tab==='med'&&dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<7)medPick(e);dn=null});
   c.onpointerdown=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);c.setPointerCapture(e.pointerId);pinch=0};
   c.onpointerup=c.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0};
   c.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;pts.set(e.pointerId,[e.clientX,e.clientY]);
@@ -734,7 +737,8 @@ function init3(){
   const loop=()=>{requestAnimationFrame(loop);if(!el.offsetParent)return;
     const w=el.clientWidth,h=el.clientHeight;if(c.width!==Math.floor(w*ren.getPixelRatio())||c.height!==Math.floor(h*ren.getPixelRatio())){ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
     if(tab==='wind')windTick();
-    if(T3.spin&&tab!=='wind')T3.ry+=0.006;root.rotation.set(T3.rx,T3.ry,0);cam.position.z=T3.dist/Math.min(1,cam.aspect);
+    if(tab==='med')medTick(h);
+    if(T3.spin&&tab==='t3d')T3.ry+=0.006;root.rotation.set(T3.rx,T3.ry,0);cam.position.z=T3.dist/Math.min(1,cam.aspect);
     if(T3.anim&&S&&!S.err){T3.t+=0.025;const t=T3.t;
       T3.meshes.forEach(m=>{const k=PH.indexOf(m.userData.ph),i=Math.cos(t-k*2*Math.PI/3);m.material.emissive.setHex(HEX[m.userData.ph]).multiplyScalar(Math.abs(i)*0.8)});
       T3.arrows.forEach((a,n)=>{const ang=(t+T3.a0+n*2*Math.PI)/S.p,u=new THREE.Vector3(Math.sin(ang),Math.cos(ang),0);a.visible=true;a.setDirection(u)})}
@@ -799,6 +803,7 @@ function slotLabels(r){const {Len}=geo3(r),pos=pos3(r);for(let i=0;i<r.Z;i+=r.Z>
 function build3(){
   if(T3)T3.sc.background.setHex(c3().bg);
   if(tab==='wind')return buildWind();
+  if(tab==='med')return buildMed();
   if(!T3||!S||S.err)return;const r=S,g=T3.root;
   clear3();
   const {da,Len}=geo3(r),pos=pos3(r);
@@ -949,7 +954,7 @@ function examples(){
   $('eSt').innerHTML=xS()?`S = P/(η·cosφ) = ${F(o.Sin,0)} VA<br>f = n·polos/120 = ${F(+o.v.f,1)} Hz<br>S = (π²/√2)·kw·B·A·D²·L·n, con L = 0,8·D, kw ≈ 0,93 y A = ${F(o.Alin,0)} A/m<br>→ D = ${o.v.D.replace('.',',')} cm; L = ${o.v.L.replace('.',',')} cm`:`S = P/(η·cosφ) = ${F(o.Sin,0)} VA<br>n = 100/polos = ${F(100/ex.P,2)} rev/s<br>S = (π²/√2)·kw·B·A·D²·L·n<br>kw ≈ 0,93; A = ${F(o.Alin,0)} A/m; L = 1,2·π·D/polos<br>→ D = ${o.v.D.replace('.',',')} cm; L = ${o.v.L.replace('.',',')} cm<br>Espiras, hilo y B: mismas fórmulas de la pestaña Resultados.`;
 }
 function loadEx(m,tab){
-  const {o,r}=solve(ex.k,ex.P,ex.V,ex.Z);apply(o);for(const i of ['Re','gap','hm','hyr'])$(i).value=0;
+  const {o,r}=solve(ex.k,ex.P,ex.V,ex.Z);apply(o);$('Re').value=0;
   $('Nb').value=r.Nb;$('dw').value=r.d.toFixed(2);$('hr').value=r.h;$('In').value=r.IL.toFixed(2);$('V2').value=ex.V;$('f2').value=o.v.f;$('awg2').value=r.awg;
   $('src').textContent=`Ejemplo cargado: ${xS()?'síncrono':'inducción'}, ${F(ex.k)} kW, ${ex.P} polos, ${r.Z} ranuras, ${ex.V} V.`;
   setMode(m);setTab(tab);scrollTo(0,0);
@@ -969,22 +974,80 @@ function cut(){
   PH.forEach((h,i)=>s+=`<rect x="${158+i*56}" y="223" width="14" height="14" fill="var(--${h})"/><text x="${178+i*56}" y="235" style="font-size:15px">${NAME[h]}</text>`);
   $('cut').innerHTML=s+'</svg>';
 }
+/* ---------- medidas físicas en 3D ---------- */
+const M3={dims:[],parts:[]};
+function buildMed(){
+  if(!T3)return;clear3();M3.dims=[];M3.parts=[];if(!S||S.err)return;
+  const r=S,m=medidas();if(m.err)return;
+  const u=6.4/m.Re,L=m.L*u,z=L/2,da=2*Math.PI/r.Z,cut=$('mvC').classList.contains('on'),C=c3(),root=T3.root;
+  const P=(a,q,h=0)=>new THREE.Vector3(q*u*Math.sin(a),q*u*Math.cos(a),h); // a: ángulo desde arriba, en sentido horario
+  const sec=(a,b,q1,q2)=>{const x=new THREE.Shape(),n=Math.max(2,Math.ceil((b-a)/.06));for(let i=0;i<=n;i++){const p=P(a+(b-a)*i/n,q2);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}for(let i=n;i>=0;i--){const p=P(a+(b-a)*i/n,q1);x.lineTo(p.x,p.y)}return x};
+  const solid=(sh,color,ks,len=L)=>{const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false,curveSegments:72}),new THREE.MeshStandardMaterial({color,metalness:.15,roughness:.6}));o.position.z=-len/2;o.userData.ks=ks;root.add(o);M3.parts.push(o);return o};
+  // estator: con el corte se quita un cuarto, justo por el medio de los dientes
+  const nq=cut?Math.max(1,Math.round(r.Z/4)):0,i0=nq,i1=r.Z-1,st=new THREE.Shape(),T=(p,k)=>k?st.lineTo(p.x,p.y):st.moveTo(p.x,p.y);
+  const inner=[];for(let i=i0;i<=i1;i++){const a=i*da;for(let k=0;k<=3;k++)inner.push(P(a-da/2+k*da/12,m.R));for(let k=0;k<=4;k++)inner.push(P(a-da/4+k*da/8,m.R+m.hs));for(let k=0;k<=3;k++)inner.push(P(a+da/4+k*da/12,m.R))}
+  if(cut){const a=(i0-.5)*da,b=(i1+.5)*da;for(let k=0;k<=90;k++)T(P(a+(b-a)*k/90,m.Re),k);inner.reverse().forEach(p=>T(p,1))}
+  else{st.absarc(0,0,m.Re*u,0,2*Math.PI,false);const h=new THREE.Path();inner.forEach((p,k)=>k?h.lineTo(p.x,p.y):h.moveTo(p.x,p.y));st.holes.push(h)}
+  solid(st,C.core,['hy','Re','L']);
+  const cu=[];for(let i=i0;i<=i1;i++)cu.push(sec((i-.235)*da,(i+.235)*da,m.R+m.hs*.04,m.R+m.hs*.97));solid(cu,0xc8893a,['As','hs','ts'],L*1.004);
+  // una espira, en la zona del corte
+  const s0=(Math.max(1,nq)-1)/2-m.y/2,q=m.R+m.hs*.5,cuE=Math.PI*m.D*m.y/r.Z,ov=Math.sqrt(Math.max((m.cab*.2)**2,(m.cab/2)**2-(cuE/2)**2))*u,A=s0*da,B=(s0+m.y)*da,pt=[];
+  const run=(a,b,h1,h2,n)=>{for(let i=0;i<n;i++)pt.push(P(a+(b-a)*i/n,q,h1+(h2-h1)*i/n))};
+  run(A,A,-z,z,8);run(A,(A+B)/2,z,z+ov,8);run((A+B)/2,B,z+ov,z,8);run(B,B,z,-z,8);run(B,(A+B)/2,-z,-z-ov,8);run((A+B)/2,A,-z-ov,-z,8);
+  const wire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt,true,'catmullrom',.1),240,Math.max(.055,m.d*u/2),8,true),mat3(0xe08a2e));wire.userData.ks=['lm','d'];root.add(wire);M3.parts.push(wire);
+  // cotas: líneas de grosor constante en pantalla y etiquetas siempre de frente
+  const col=hex3(C.txt),ov3=()=>new THREE.MeshBasicMaterial({color:col,transparent:true,depthTest:false}),up=new THREE.Vector3(0,1,0);
+  const put=(k,o)=>{o.renderOrder=10;o.userData.k=k;root.add(o);M3.dims.push(o);return o};
+  const line=(k,a,b)=>{const v=b.clone().sub(a),o=put(k,new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,v.length(),6),ov3()));o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(up,v.normalize());o.userData.t='l'};
+  const tip=(k,a,b)=>{const v=b.clone().sub(a),l=v.length(),h=Math.min(.42,l*.4);v.normalize();const o=put(k,new THREE.Mesh(new THREE.ConeGeometry(h*.32,h,10),ov3()));o.position.copy(b).addScaledVector(v,-h/2);o.quaternion.setFromUnitVectors(up,v)};
+  const text=(k,t,p)=>{const cv=document.createElement('canvas'),x=cv.getContext('2d'),ft='600 44px "IBM Plex Sans",sans-serif';x.font=ft;cv.width=Math.ceil(x.measureText(t).width)+24;cv.height=64;x.font=ft;x.textBaseline='middle';x.textAlign='center';x.lineJoin='round';x.lineWidth=12;x.strokeStyle='#'+C.bg.toString(16).padStart(6,'0');x.strokeText(t,cv.width/2,34);x.fillStyle=C.txt;x.fillText(t,cv.width/2,34);
+    const o=put(k,new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),sizeAttenuation:false,depthTest:false,transparent:true})));o.renderOrder=11;o.position.copy(p);o.userData.t='t';o.userData.w=cv.width/64};
+  const dim=(k,a,b)=>{line(k,a,b);tip(k,a,b);tip(k,b,a)},f1=x=>F(x,x<10?2:1)+' mm',zf=z+.06,D=Math.PI/180,out=m.Re+1.35/u;
+  const call=(k,deg,q1,q2,t)=>{const a=deg*D;dim(k,P(a,q1,zf),P(a,q2,zf));line(k,P(a,q2,zf),P(a,out-.45/u,zf));text(k,t,P(a,out,zf))}; // cota radial con su etiqueta afuera
+  dim('D',P(-Math.PI/2,m.R,zf),P(Math.PI/2,m.R,zf));text('D',`D ${f1(m.D)}`,P(Math.PI,m.R*.16,zf));
+  {const a=312*D;line('Re',P(0,0,zf),P(a,m.Re,zf));tip('Re',P(0,0,zf),P(a,m.Re,zf));text('Re',`Re ${f1(m.Re)}`,P(a,out-.4/u,zf))}
+  const at=d=>Math.round(d*D/da)*da/D; // centro de la ranura más cercana
+  const sl=360/r.Z,aS=at(258),aA=at(aS-Math.max(24,sl)),aT=at(aA-Math.max(24,sl*1.5));
+  call('hs',aS,m.R,m.R+m.hs,`hs ${f1(m.hs)}`);call('hy',aS+17,m.R+m.hs,m.Re,`hy ${f1(m.hy)}`);
+  {const a=aA*D;line('As',P(a,m.R+m.hs*.5,zf),P(a,out-.45/u,zf));text('As',`As ${F(m.As,1)} mm²`,P(a,out,zf))}
+  {const a=aT*D,q3=m.R*.985,n=8;for(let i=0;i<n;i++)line('ts',P(a+da*i/n,m.R,zf),P(a+da*(i+1)/n,m.R,zf));line('ts',P(a,m.R*.96,zf),P(a,m.R*1.04,zf));line('ts',P(a+da,m.R*.96,zf),P(a+da,m.R*1.04,zf));line('ts',P(a+da/2,m.R,zf),P(a+da/2,out-.45/u,zf));text('ts',`τs ${f1(m.ts)}`,P(a+da/2,out,zf))}
+  {const a=(cut?104:112)*D,q4=m.Re+.55/u;dim('L',P(a,q4,-z),P(a,q4,z));for(const h of [-z,z])line('L',P(a,m.Re,h),P(a,q4+.2/u,h));text('L',`L ${f1(m.L)}`,P(a,q4+.8/u,0))}
+  {const q5=m.Re+.45/u,n=24;for(let i=0;i<n;i++)line('y',P(A+(B-A)*i/n,q5,zf),P(A+(B-A)*(i+1)/n,q5,zf));for(const a of [A,B])line('y',P(a,q,zf),P(a,q5+.2/u,zf));text('y',`y ${m.y} ranura${m.y>1?'s':''}`,P((A+B)/2,q5+.75/u,zf))}
+  // hilo y espira: etiquetas dentro del hueco del estator
+  for(const [k,t,o,deg,h] of [['lm',`Espira ${F(m.lm,0)} mm`,P((A+B)/2,q,z+ov),35,.8],['d',`Hilo Ø ${F(m.d,2)} mm`,P(A,q,z),45,.36]]){const e=P(deg*D,m.R*h,zf);line(k,o,e);text(k,t,e)}
+  medPaint();
+}
+function medPaint(){
+  const k=MD.sel,on=$('mvD').classList.contains('on'),ac=document.documentElement.dataset.tema==='dark'?0x58b0ee:0x0a66a8;
+  M3.dims.forEach(o=>{const me=o.userData.k===k;o.userData.on=me||on;o.material.opacity=k&&!me?.13:1;if(o.userData.t!=='t')o.material.color.setHex(me?ac:hex3(c3().txt));o.renderOrder=(o.userData.t==='t'?11:10)+(me?5:0)});
+  M3.parts.forEach(o=>{const me=k&&o.userData.ks.includes(k);o.material.emissive.setHex(me?ac:0);o.material.emissiveIntensity=me?.45:0;const f=k&&!me;if(o.material.transparent!==!!f){o.material.transparent=!!f;o.material.needsUpdate=true}o.material.opacity=f?.38:1});
+}
+function medTick(h){
+  const f=T3.dist/36,px=(innerWidth<600?13.5:innerWidth<1101&&matchMedia('(pointer:coarse)').matches?24:16)*1.45*2*Math.tan(17.5*Math.PI/180)/h;
+  const side=Math.abs(Math.cos(T3.rx)*Math.cos(T3.ry))<.3; // de lado, las cotas de la cara frontal se encimarían
+  M3.dims.forEach(o=>{const t=o.userData.t,k=o.userData.k;o.visible=o.userData.on&&(!side||k===MD.sel||k==='L'||k==='lm');if(t==='t')o.scale.set(px*o.userData.w,px,1);else if(t==='l'){o.scale.x=o.scale.z=f}});
+}
+function medPick(e){
+  if(!S||S.err)return;const b=T3.ren.domElement.getBoundingClientRect(),q=new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),c=new THREE.Raycaster();c.setFromCamera(q,T3.cam);
+  const t=c.intersectObjects(M3.dims.filter(o=>o.visible&&o.userData.t==='t')),p=c.intersectObjects(M3.parts),k=t.length?t[0].object.userData.k:p.length?p[0].object.userData.ks[0]:null;
+  medSel(k===MD.sel?null:k)}
+$('mvI').onclick=()=>view(.42,-.5);$('mvF').onclick=()=>view(0,0);$('mvL').onclick=()=>view(0,-Math.PI/2);
+$('mvC').onclick=e=>{e.target.classList.toggle('on');build3()};$('mvD').onclick=e=>{e.target.classList.toggle('on');medPaint()};
+
 /* ---------- medidas físicas ---------- */
 const MD={sel:null};
 function medidas(){ // todo en mm
-  const r=S,D=r.D*1000,L=r.L*1000,R=D/2,pm=isS(),v=i=>Math.max(0,num(i)||0);
-  const hs=Math.sqrt(R*R+2*r.As*r.Z/Math.PI)-R,yug=r.B*D/(2*r.p*1.5),m={D,L,R,hs,pm,As:r.As,est:{}};
+  const r=S,D=r.D*1000,L=r.L*1000,R=D/2,v=i=>Math.max(0,num(i)||0);
+  const hs=Math.sqrt(R*R+2*r.As*r.Z/Math.PI)-R,yug=r.B*D/(2*r.p*1.5),m={D,L,R,hs,As:r.As,est:{}};
   const pick=(k,id,e)=>{const x=v(id);m.est[k]=!x;m[k]=x||e};
-  pick('Re','Re',Math.ceil(R+hs+yug));pick('g','gap',pm?Math.max(.5,D/120):Math.max(.3,D/200));
-  if(pm){pick('hm','hm',4*m.g);pick('hr','hyr',yug)}else m.hm=m.hr=0;
-  m.hy=m.Re-R-hs;m.Rr=R-m.g;m.Ri=m.Rr-m.hm-m.hr;
+  pick('Re','Re',Math.ceil(R+hs+yug));
+  m.hy=m.Re-R-hs;
   m.ts=Math.PI*D/r.Z;m.tp=Math.PI*D/r.P;m.cab=Math.max(0,r.mlt*500-L);m.lm=r.mlt*1000;m.d=r.d;m.y=r.y;
-  m.err=m.hy<=0?`El radio exterior no alcanza: debe ser mayor que ${F(R+hs,1)} mm (D/2 más la altura de ranura).`:m.Rr<=0?'El entrehierro es mayor que el radio interior.':pm&&m.Ri<0?`El imán y el yugo no caben: entre ambos deben sumar menos de ${F(m.Rr,1)} mm.`:m.lm<=2*L?'El largo medio de espira debe ser mayor que dos veces L.':'';
+  m.err=m.hy<=0?`El radio exterior no alcanza: debe ser mayor que ${F(R+hs,1)} mm (D/2 más la altura de ranura).`:m.lm<=2*L?'El largo medio de espira debe ser mayor que dos veces L.':'';
   return m}
 function med(){
   const r=S,m=medidas(),f1=x=>F(x,x<10?2:1)+' mm';
-  document.querySelectorAll('#mdI .pm').forEach(e=>e.classList.toggle('hide',!m.pm));
-  $('mdN').textContent='Solo sirven para la figura: no cambian los cálculos del bobinado. D, L, As y el largo de espira se ingresan en Datos.';
+  $('mdN').textContent='Solo sirve para la figura: no cambia los cálculos del bobinado. D, L, As y el largo de espira se ingresan en Datos.';
   $('mdE').textContent=m.err;$('mdE').classList.toggle('hide',!m.err);
   if(m.err){for(const i of ['mdF','mdD','mdL','mdT','mdK','mdZ'])$(i).innerHTML='';return}
   const N=x=>+x.toFixed(1),tip=(x,y,a,q=7)=>{const c=Math.cos(a),n=Math.sin(a);return`M${N(x-q*c+q*.4*n)} ${N(y-q*n-q*.4*c)}L${N(x)} ${N(y)}L${N(x-q*c-q*.4*n)} ${N(y-q*n+q*.4*c)}`};
@@ -996,22 +1059,18 @@ function med(){
    const ring=(a,b,q1,q2)=>{const l=b-a>Math.PI?1:0;return`M${P(a,q1)}A${N(q1*k)} ${N(q1*k)} 0 ${l} 1 ${P(b,q1)}L${P(b,q2)}A${N(q2*k)} ${N(q2*k)} 0 ${l} 0 ${P(a,q2)}Z`};
    let s=`<svg viewBox="0 0 460 440" role="group" aria-label="Corte transversal a escala con diámetro interior, radio exterior y paso de bobina">`+ci(m.Re,iron)+ci(m.R,'fill="var(--fig)" stroke="var(--ink)" stroke-width="1.2"');
    for(let i=0;i<r.Z;i++)s+=`<path d="${ring((i-.25)*da,(i+.25)*da,m.R,m.R+m.hs)}" fill="#c8893a" fill-opacity=".55" stroke="var(--ink)" stroke-width=".6"/>`;
-   if(m.pm){s+=ci(m.Rr-m.hm,iron);for(let i=0;i<r.P;i++){const w=2*Math.PI/r.P;s+=`<path d="${ring((i-.4)*w,(i+.4)*w,m.Rr-m.hm,m.Rr)}" fill="var(--${i%2?'C':'A'})" fill-opacity=".75"/>`}s+=ci(m.Ri,'fill="var(--fig)" stroke="var(--ink)" stroke-width="1"')}
-   else s+=ci(m.Rr,iron);
    const e=-Math.PI/4,ex=cx+m.Re*k*Math.sin(-e),ey=cy-m.Re*k*Math.cos(e),q=m.Re*k+11,A=(a,z)=>[cx+z*Math.sin(a),cy-z*Math.cos(a)],b=m.y*da,[p1,p2]=[A(0,q),A(b,q)],mid=A(b/2,q+8);
    s+=g('D',dim(cx-m.R*k,cy,cx+m.R*k,cy),cx,cy+20,`D = ${f1(m.D)}`);
    s+=g('Re',`M${cx} ${cy}L${N(cx-m.Re*k*Math.SQRT1_2)} ${N(cy-m.Re*k*Math.SQRT1_2)}`+tip(cx-m.Re*k*Math.SQRT1_2,cy-m.Re*k*Math.SQRT1_2,-3*Math.PI/4),cx-m.Re*k*Math.SQRT1_2-6,cy-m.Re*k*Math.SQRT1_2-8,`Re = ${f1(m.Re)}`,'middle');
    s+=g('y',`M${A(0,m.R*k+m.hs*k*.5).map(N)}L${A(0,q+4).map(N)}M${A(b,m.R*k+m.hs*k*.5).map(N)}L${A(b,q+4).map(N)}M${p1.map(N)}A${N(q)} ${N(q)} 0 ${b>Math.PI?1:0} 1 ${p2.map(N)}`+tip(...p2,b,6)+tip(...p1,Math.PI,6),Math.min(mid[0]+4,358),mid[1]-4,`y = ${m.y} ranura${m.y>1?'s':''}`,'start');
    $('mdF').innerHTML=s+'</svg>'}
   // detalle radial: el arco se dibuja recto
-  {const rot=m.pm?m.hm+m.hr:m.R*.18,sum=m.hy+m.hs+m.g+rot,k=330/sum,gp=Math.max(5,m.g*k),y0=14,y1=y0+m.hy*k,y2=y1+m.hs*k,y3=y2+gp,y4=y3+(m.pm?m.hm*k:0),y5=y3+rot*k,W=250,H=y5+14,tk=m.ts*k,c=125,sw=tk/2;
-   let s=`<svg viewBox="0 0 460 ${N(H)}" role="group" aria-label="Detalle ampliado de yugo, ranura, entrehierro y rotor"><defs><clipPath id="mdc"><rect x="4" y="0" width="${W}" height="${N(H)}"/></clipPath></defs><g clip-path="url(#mdc)"><rect x="0" y="${y0}" width="${W+10}" height="${N(y2-y0)}" ${iron}/>`;
+  {const k=330/(m.hy+m.hs),y0=14,y1=y0+m.hy*k,y2=y1+m.hs*k,W=250,H=y2+14,tk=m.ts*k,c=125,sw=tk/2;
+   let s=`<svg viewBox="0 0 460 ${N(H)}" role="group" aria-label="Detalle ampliado de yugo y ranura"><defs><clipPath id="mdc"><rect x="4" y="0" width="${W}" height="${N(H)}"/></clipPath></defs><g clip-path="url(#mdc)"><rect x="0" y="${y0}" width="${W+10}" height="${N(y2-y0)}" ${iron}/>`;
    const n=Math.ceil(W/2/tk)+1;for(let i=-n;i<=n;i++)s+=`<rect ${i?'':'class="mdS"'} x="${N(c+i*tk-sw/2)}" y="${N(y1)}" width="${N(sw)}" height="${N(y2-y1)}" fill="#c8893a" fill-opacity="${i?.3:.6}" stroke="var(--ink)" stroke-width="${i?.6:1.4}"/>`;
-   s+=`<rect x="0" y="${N(y3)}" width="${W+10}" height="${N(y5-y3)}" ${iron}/>`;
-   if(m.pm){const pp=m.tp*k;s+=`<rect x="0" y="${N(y3)}" width="${W+10}" height="${N(y4-y3)}" fill="var(--fig)"/>`;for(let i=-Math.ceil(W/pp);i<=Math.ceil(W/pp);i++)s+=`<rect x="${N(c+(i-.4)*pp)}" y="${N(y3)}" width="${N(.8*pp)}" height="${N(y4-y3)}" fill="var(--${i%2?'C':'A'})" fill-opacity=".75"/>`;s+=`<path d="M0 ${N(y4)}H${W+10}" stroke="var(--ink)"/>`}
    s+='</g>';
    // cotas a la derecha, separadas para que no se encimen
-   const it=[['hy',y0,y1,`Yugo estator ${f1(m.hy)}`],['hs',y1,y2,`Ranura hs ≈ ${f1(m.hs)}`],['g',y2,y3,`Entrehierro g = ${f1(m.g)}`]];if(m.pm)it.push(['hm',y3,y4,`Imán hm = ${f1(m.hm)}`],['hr',y4,y5,`Yugo rotor hr = ${f1(m.hr)}`]);
+   const it=[['hy',y0,y1,`Yugo estator ${f1(m.hy)}`],['hs',y1,y2,`Ranura hs ≈ ${f1(m.hs)}`]];
    const ty=it.map(x=>(x[1]+x[2])/2);for(let i=1;i<ty.length;i++)ty[i]=Math.max(ty[i],ty[i-1]+22);let o=ty[ty.length-1]-(H-8);if(o>0)for(let i=ty.length-1;i>=0;i--)ty[i]=Math.min(ty[i],H-8-(ty.length-1-i)*22);
    it.forEach(([i,a,b,t],n)=>s+=g(i,`M254 ${N(a)}H272M254 ${N(b)}H272`+(b-a>16?dim(264,a,264,b):`M264 ${N(a)}V${N(b)}`)+`M264 ${N((a+b)/2)}L280 ${N(ty[n])}`,284,ty[n]+5,t,'start'));
    const ym=(y1+y2)/2,wr=Math.max(2.5,m.d*k/2);
@@ -1019,26 +1078,28 @@ function med(){
    s+=g('As',`M${c-sw*.25} ${N(y1+10)}L${N(Math.min(c-sw*.25,82))} ${N(y0+24)}`,68,y0+19,`As = ${F(m.As,1)} mm²`,'middle');
    s+=`<circle cx="${c}" cy="${N(ym)}" r="${N(wr)}" fill="#c8893a" stroke="var(--ink)" stroke-width="1.2"/>`+g('d',`M${N(c-wr)} ${N(ym)}L${N(c-wr-24)} ${N(ym+16)}`,Math.max(8,c-wr-94),ym+32,`Hilo Ø ${F(m.d,2)} mm`,'start');
    $('mdD').innerHTML=s+'</svg>';
-   $('mdZ').textContent=`Una porción del corte, enderezada. De arriba hacia abajo: del exterior al eje.${gp>m.g*k?' El entrehierro se dibuja más grueso que a escala, para que se vea.':''}${m.pm?'':' Abajo, parte del rotor.'}`}
+   $('mdZ').textContent='Una porción del corte, enderezada. Arriba, el exterior; abajo, el interior del estator.'}
   // vista lateral
   {const cu=Math.PI*m.D*m.y/r.Z,ov=Math.sqrt(Math.max((m.cab*.2)**2,(m.cab/2)**2-(cu/2)**2)),k=Math.min(290/(m.L+2*ov),190/Math.max(2*m.Re,cu)),cx=230,cy=112,w=m.L*k/2,h=m.Re*k,b=m.R*k,o=ov*k,u=cu*k/2,yb=cy+Math.max(h,u)+22;
    let s=`<svg viewBox="0 0 460 ${N(yb+44)}" role="group" aria-label="Vista lateral a escala con el largo del paquete y una espira"><rect x="${N(cx-w)}" y="${N(cy-h)}" width="${N(2*w)}" height="${N(2*h)}" ${iron}/><path d="M${N(cx-w)} ${N(cy-b)}H${N(cx+w)}M${N(cx-w)} ${N(cy+b)}H${N(cx+w)}" stroke="var(--mut)" stroke-dasharray="6 4"/>`;
    s+=g('lm',`M${N(cx-w)} ${N(cy-u)}H${N(cx+w)}L${N(cx+w+o)} ${cy}L${N(cx+w)} ${N(cy+u)}H${N(cx-w)}L${N(cx-w-o)} ${cy}Z`,cx,cy+5,`Espira lm = ${F(m.lm,0)} mm`).replace('<path','<path class="esp"');
    s+=g('L',`M${N(cx-w)} ${N(cy+h+4)}V${N(yb+5)}M${N(cx+w)} ${N(cy+h+4)}V${N(yb+5)}`+dim(cx-w,yb,cx+w,yb),cx,yb+20,`L = ${f1(m.L)}`);
    $('mdL').innerHTML=s+'</svg>'}
-  const src=k=>m.est[k]?'Estimado':'Ingresado',rows=[['Re','Radio exterior','Re',m.Re,src('Re')],['D','Diámetro interior','D',m.D,'Ingresado'],['L','Largo del paquete (largo efectivo)','L',m.L,'Ingresado'],['g','Largo del entrehierro','g',m.g,src('g')],...(m.pm?[['hm','Altura del imán','hm',m.hm,src('hm')],['hr','Altura del yugo del rotor','hr',m.hr,src('hr')]]:[]),['hy','Altura del yugo del estator','hy',m.hy,'Calculado'],['hs','Altura de ranura','hs',m.hs,'Aproximado'],['As','Área útil de ranura','As',null,'Ingresado',F(m.As,1)+' mm²'],['ts','Paso entre ranuras, en D','τs',m.ts,'Calculado'],['y','Paso de bobina, en D','y',Math.PI*m.D*m.y/r.Z,'Calculado',null],['lm','Largo medio de espira','lm',m.lm,num('mlt')>0?'Ingresado':'Estimado'],['d','Diámetro desnudo del hilo','d',m.d,mode==='dis'?'Calculado':'Ingresado']];
+  const src=k=>m.est[k]?'Estimado':'Ingresado',rows=[['Re','Radio exterior','Re',m.Re,src('Re')],['D','Diámetro interior','D',m.D,'Ingresado'],['L','Largo del paquete (largo efectivo)','L',m.L,'Ingresado'],['hy','Altura del yugo del estator','hy',m.hy,'Calculado'],['hs','Altura de ranura','hs',m.hs,'Aproximado'],['As','Área útil de ranura','As',null,'Ingresado',F(m.As,1)+' mm²'],['ts','Paso entre ranuras, en D','τs',m.ts,'Calculado'],['y','Paso de bobina, en D','y',Math.PI*m.D*m.y/r.Z,'Calculado',null],['lm','Largo medio de espira','lm',m.lm,num('mlt')>0?'Ingresado':'Estimado'],['d','Diámetro desnudo del hilo','d',m.d,mode==='dis'?'Calculado':'Ingresado']];
   $('mdT').innerHTML='<table><tr><th>Medida</th><th>Símb.</th><th>Valor</th><th>Origen</th></tr>'+rows.map(([k,n,y,x,o,t])=>`<tr data-k="${k}" tabindex="0"><td>${n}</td><td>${y}</td><td>${t||f1(x)}</td><td>${o}</td></tr>`).join('')+'</table>';
   $('mdK').innerHTML=kv([['Ranuras Z',r.Z],['Polos 2p',r.P],['Frecuencia',F(r.f)+' Hz'],['Corriente nominal de línea',F(r.IL,2)+' A'],['Vueltas por bobina',r.Nb],['Vías en paralelo',r.a],['Hilos en paralelo',r.h]]);
   medSel(MD.sel);
 }
-function medSel(k){if(k&&!$('mdT').querySelector(`[data-k="${k}"]`))k=null;MD.sel=k;$('med').classList.toggle('sel',!!k);document.querySelectorAll('#med [data-k]').forEach(e=>e.classList.toggle('on',e.dataset.k===k))}
-$('med').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(!t)return;medSel(MD.sel===t.dataset.k?null:t.dataset.k);const d=MD.sel&&t.tagName==='TR'&&innerWidth<900&&document.querySelector(`#med .dm[data-k="${MD.sel}"]`);if(d)d.closest('svg').scrollIntoView({block:'center'})});
+function medSel(k){
+  if(k&&!$('mdT').querySelector(`[data-k="${k}"]`))k=null;MD.sel=k;$('med').classList.toggle('sel',!!k);document.querySelectorAll('#med [data-k]').forEach(e=>e.classList.toggle('on',e.dataset.k===k));
+  const c=k&&$('mdT').querySelector(`[data-k="${k}"]`).cells;$('mdS').innerHTML=c?`<b>${c[0].textContent}: ${c[2].textContent}</b> (${c[1].textContent}, ${c[3].textContent.toLowerCase()})`:'Ninguna medida elegida.';medPaint()}
+$('med').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(!t)return;medSel(MD.sel===t.dataset.k?null:t.dataset.k);if(t.tagName==='TR'&&innerWidth<900)$('med3').scrollIntoView({block:'center'})});
 $('mdT').onkeydown=e=>{const t=e.target.closest('[data-k]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();medSel(MD.sel===t.dataset.k?null:t.dataset.k)}};
-$('mdI').addEventListener('input',()=>{if(S&&!S.err)med()});
+$('mdI').addEventListener('input',()=>{if(S&&!S.err){med();build3()}});
 function update(){
   wasC=isC();paths();$('machN').textContent=isS()?'Síncrona: el rotor (imanes o excitación) impone el flujo. Fije la frecuencia según la velocidad: f = rpm·polos/120. B, rendimiento y cos φ sugeridos suponen imanes permanentes; en rotor bobinado use sus propios datos.':'Inducción: B sugerida según el número de polos. Rendimiento y cos φ son estimaciones iniciales.';
   S=calc();$('alert').classList.toggle('hide',!S.err);
-  if(S.err){$('alert').textContent=S.err;['cut','mdF','mdD','mdL','mdT','mdK','mdZ','mfW','mfH','mfK','mfTab','mfT','mfR','mfWho','quick','full','axial','axInfo','axHint','star','starSum','starK','dev','devH','tbl','wires','box','steps'].forEach(i=>$(i).innerHTML='');$('ficha').value='';if(T3)while(T3.root.children.length)T3.root.remove(T3.root.children[0]);return}
+  if(S.err){$('alert').textContent=S.err;['cut','mdS','mdF','mdD','mdL','mdT','mdK','mdZ','mfW','mfH','mfK','mfTab','mfT','mfR','mfWho','quick','full','axial','axInfo','axHint','star','starSum','starK','dev','devH','tbl','wires','box','steps'].forEach(i=>$(i).innerHTML='');$('ficha').value='';if(T3)while(T3.root.children.length)T3.root.remove(T3.root.children[0]);return}
   cut();med();texts();grpList();dev();wires();build3();
 }
 let tab='datos';
@@ -1050,7 +1111,7 @@ function setMode(m){mode=m;
   $('dHelp').textContent=m==='dis'?'Ingrese el núcleo y la potencia buscada: se calculan espiras, hilo y resistencia.':'Ingrese lo que midió al desarmar: se reconstruye el devanado, se verifica B y J, y puede cambiar tensión o alambre.';
   update();
 }
-function setTab(t){tab=t;markMode();const tb=$('tabs').querySelector(`[data-t=${t}]`);if(tb)$('tabs').scrollLeft=tb.offsetLeft-60;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('hide',s.id!==t));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='ej')examples();if(t!=='wind')windPlay(false);if(t==='t3d'||t==='wind'){$(t==='wind'?'wind3':'home3').appendChild($('v3'));init3();if(!T3)$('v3').innerHTML='<p style="padding:16px">No se pudo iniciar el 3D en este navegador. Los esquemas siguen disponibles.</p>';else{if(t==='wind')view(0.4,-0.5);build3()}}}
+function setTab(t){tab=t;markMode();const tb=$('tabs').querySelector(`[data-t=${t}]`);if(tb)$('tabs').scrollLeft=tb.offsetLeft-60;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('hide',s.id!==t));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='ej')examples();if(t!=='wind')windPlay(false);if(t==='t3d'||t==='wind'||t==='med'){$({wind:'wind3',med:'med3',t3d:'home3'}[t]).appendChild($('v3'));init3();if(!T3)$('v3').innerHTML='<p style="padding:16px">No se pudo iniciar el 3D en este navegador. Los esquemas siguen disponibles.</p>';else{if(t==='wind')view(0.4,-0.5);if(t==='med')view(0.42,-0.5);build3()}}}
 function setPhase(p){phase=p;document.querySelectorAll('#ph button,#ph2 button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$('grp').value='';if(!S.err){grpList();dev();build3()}}
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='ej')return setTab('ej');setMode(m);if(tab==='ej')setTab('datos')});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
@@ -1067,7 +1128,7 @@ $('core').onclick=e=>{e.target.classList.toggle('on');if(T3&&T3.core)T3.core.vis
 $('lnk').onclick=e=>{e.target.classList.toggle('on');build3()};
 $('anim').onclick=e=>{if(!T3)return;T3.anim=e.target.classList.toggle('on');if(!T3.anim)build3()};
 $('spin').onclick=e=>{if(T3)T3.spin=e.target.classList.toggle('on')};
-function view(x,y){if(T3){T3.rx=x;T3.ry=y;T3.dist=tab==='wind'?33:27}}
+function view(x,y){if(T3){T3.rx=x;T3.ry=y;T3.dist=tab==='wind'?33:tab==='med'?36:27}}
 $('vIso').onclick=()=>view(0.45,-0.55);$('vFront').onclick=()=>view(0,0);$('vSide').onclick=()=>view(0,Math.PI/2);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('ficha').value);$('copy').textContent='Copiada'}catch(e){$('ficha').select();$('copy').textContent='Seleccionada: copie manualmente'}setTimeout(()=>$('copy').textContent='Copiar ficha',2000)};
 const ids=()=>[...document.querySelectorAll('#datos input,#datos select,#med input')];
