@@ -32,6 +32,9 @@ details{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:
 .st{font-family:ui-monospace,monospace;font-size:12.5px;overflow-wrap:anywhere}
 textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
 #ej .bar{flex-wrap:wrap}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:4px 0}.leg i{display:inline-block;width:20px;border-top:3px solid;margin-right:6px;vertical-align:middle}.leg i.sq{width:12px;height:12px;border:0;border-radius:3px}
+#mfW svg,#mfH svg{width:100%;max-width:620px;margin:0 auto}#mfW svg{cursor:crosshair;touch-action:pan-y}#mfW .mn,#mfH .mn{fill:var(--mut)}
+@media(max-width:600px){#mfW svg text,#mfH svg text{font-size:14px}}
 #axial svg,#star svg,#starSum svg{width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
 #axial .neg{display:none}#axial .rA .sA .pos,#axial .rB .sB .pos,#axial .rC .sC .pos{display:none}#axial .rA .sA .neg,#axial .rB .sB .neg,#axial .rC .sC .neg{display:inline}
 #axial .hit,#star .hit{fill:transparent;cursor:pointer;outline:none}#axial .hit:focus-visible,#star .hit:focus-visible{stroke:var(--ink);stroke-width:2}
@@ -181,6 +184,21 @@ p,li,.out,details,summary,button,.mut,h3,table{font-size:18px}h1{font-size:30px}
 <div id="starSum"></div>
 <div class="out" id="starK"></div>
 <details><summary>Cómo leer la estrella</summary><p>Los seis sectores de 60° reparten las bobinas entre fases y polaridades: así se decide a qué fase pertenece cada una. Varios números en una flecha son bobinas con la misma fase eléctrica.</p><p>Abajo se suman las flechas de una fase, con las de polaridad − giradas 180°. Como no están alineadas, el resultado es más corto que la suma directa. Esa razón es kd. Al multiplicarla por kp, el factor de paso, se obtiene kw.</p></details>
+</div></div>
+<h3>Onda de fuerza magnetomotriz (FMM)</h3>
+<p class="mut">El "empuje" magnético, en amperes-vuelta, a lo largo del entrehierro, con el estator estirado desde la ranura 1. Sobre cero hay un polo norte y bajo cero un polo sur. <span id="mfWho"></span></p>
+<div class="cols"><div>
+<div class="leg"><span><i style="border-color:var(--acc)"></i>Onda escalonada</span><span><i style="border-color:var(--ink);border-top-style:dashed"></i>Onda principal</span></div>
+<div id="mfW"></div>
+<div class="bar"><button id="mfRot">Mover la onda</button></div>
+<p class="mut" id="mfT"></p>
+<div class="out" id="mfR" aria-live="polite">Toque la onda para leer su valor.</div>
+</div><div>
+<div class="leg"><span><i class="sq" style="background:var(--acc)"></i><span id="mfL1"></span></span><span id="mfL2"><i class="sq" style="background:var(--mut)"></i>Gira al revés</span></div>
+<div id="mfH"></div>
+<div class="out" id="mfK"></div>
+<details><summary>Ver armónicos en tabla</summary><div id="mfTab"></div></details>
+<details><summary>Cómo leer la onda</summary><p>Cada escalón está en una ranura y su altura son los amperes-vuelta de esa ranura en ese instante. La onda principal es la parte senoidal que produce el par; el resto son armónicos, que causan pérdidas, ruido y vibración.</p><p>Con las 3 fases la onda principal gira y mantiene su altura. Con una sola fase no gira: sube y baja en el mismo lugar.</p><p>Supuestos: corriente senoidal y equilibrada, igual a la corriente por fase calculada; conductores concentrados en el centro de la ranura; no se considera el rotor ni la saturación.</p><p class="st">F₁ = (3·√2/π)·N·kw·I/p, por polo, con I eficaz por fase y p pares de polos</p></details>
 </div></div>
 <h3>Esquema desarrollado</h3>
 <p class="mut">El estator cortado y estirado. Línea continua: lado de ida (en doble capa distribuida, la capa superior). Línea punteada: lado de retorno. La flecha indica el sentido de referencia: hacia arriba equivale a ⊗ en la vista axial. Deslice hacia los lados.</p>
@@ -467,7 +485,7 @@ function axial(){
   for(let i=0;i<Z;i++)s+=`<polygon class="hit" data-i="${i}" tabindex="0" role="button" aria-label="Ranura ${i+1}" points="${sec(i-.5,i+.5,Ri-6,Ro)}"/>`;
   $('axial').innerHTML=s+'</svg>';
   $('axHint').textContent=one?(links?`Por fuera se ven los puentes entre grupos y los bornes ${NAME[phase]}1 y ${NAME[phase]}2. Las uniones dentro de cada grupo no se dibujan.`:'Active "Puentes y bornes" para ver cómo se unen los grupos.'):'Elija una sola fase para ver '+(C?'':'todas sus bobinas, ')+'los puentes y los bornes.';
-  axInfo();axPaint();star();
+  axInfo();mmf();axPaint();star();
 }
 function axInfo(){
   const r=S,i=AX.sel;if(i===null){$('axInfo').innerHTML='<span class="mut">Ninguna ranura seleccionada.</span>';return}
@@ -500,7 +518,55 @@ function star(){
 function starPick(a){const l=star.by[a].map(c=>c.s),i=l.indexOf(AX.sel);AX.sel=i<0?l[0]:i+1<l.length?l[i+1]:null;axial()}
 $('star').onclick=e=>{const h=e.target.closest('.hit');if(h)starPick(h.dataset.a)};
 $('star').onkeydown=e=>{const h=e.target.closest('.hit');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const a=h.dataset.a;starPick(a);$('star').querySelector(`[data-a="${a}"]`).focus()}};
+/* ---------- onda de FMM ---------- */
+const MF={x:null};
+function mmfData(r,hs){ // hs: fases consideradas. Î = valor máximo de la corriente en cada conductor, por espiras
+  const Z=r.Z,at=Math.SQRT2*r.If/r.a*r.Nb,w=2*Math.PI/Z,n3=hs.map(h=>{const v=Array(Z).fill(0);r.coils.forEach(c=>{if(c.ph===h){v[c.s]+=c.pol;v[c.e]-=c.pol}});return v}),ph=hs.map(h=>PH.indexOf(h)*2*Math.PI/3);
+  const wave=t=>{const v=[];let a=0,m=0;for(let i=0;i<Z;i++){n3.forEach((u,k)=>a+=u[i]*at*Math.cos(t-ph[k]));v.push(a);m+=a/Z}return v.map(x=>x-m)}; // v[i]: tramo entre las ranuras i+1 e i+2
+  const har=n=>{let q=[0,0],b=[0,0];n3.forEach((u,k)=>{let x=0,y=0;u.forEach((d,i)=>{if(d){x+=d*Math.cos(n*i*w);y-=d*Math.sin(n*i*w)}});x*=at/(Math.PI*n);y*=at/(Math.PI*n);
+      const c=Math.cos(ph[k])/2,s=Math.sin(ph[k])/2;q[0]+=x*c-y*s;q[1]+=x*s+y*c;b[0]+=x*c+y*s;b[1]+=y*c-x*s});
+    const f=Math.hypot(...q),g=Math.hypot(...b);return{n,A:f+g,dir:Math.abs(f-g)<1e-6*(f+g)?0:f>g?1:-1,q,b}};
+  const h1=har(r.p);
+  // onda principal: integral de la componente p de los amperes-vuelta por ranura
+  const fund=t=>{const x=h1.q[0]*Math.cos(t)+h1.q[1]*Math.sin(t)+h1.b[0]*Math.cos(t)-h1.b[1]*Math.sin(t),y=h1.q[1]*Math.cos(t)-h1.q[0]*Math.sin(t)+h1.b[1]*Math.cos(t)+h1.b[0]*Math.sin(t);return th=>x*Math.sin(r.p*th)+y*Math.cos(r.p*th)};
+  return{wave,har,h1,fund}}
+function mmf(){
+  const r=S,hs=phase==='all'?PH:[phase],d=mmfData(r,hs),one=hs.length===1;MF.d=d;
+  let mx=0;for(let k=0;k<48;k++)mx=Math.max(mx,...d.wave(k*Math.PI/24).map(Math.abs));mx=Math.max(mx,d.h1.A);
+  const e=Math.pow(10,Math.floor(Math.log10(mx/2))),st=[1,2,5,10].map(k=>k*e).find(k=>k*2>=mx*.8)||mx/2;MF.k=95/Math.max(mx,st*2)/1.03;
+  const X=i=>44+i/r.Z*408,ev=[1,2,3,4,6,9,12].find(k=>r.Z/k<=19)||12;MF.X=X;
+  let s=`<svg viewBox="0 0 460 240" role="img" aria-label="Onda de fuerza magnetomotriz con ${r.P} polos"><text class="mn" x="4" y="11">A·vuelta</text>`;
+  for(let k=-2;k<=2;k++){const y=115-k*st*MF.k;s+=`<path d="M44 ${y}H452" stroke="${k?'var(--line)':'var(--mut)'}"/><text class="mn" x="40" y="${y+4}" text-anchor="end">${F(k*st,st<1?2:0)}</text>`}
+  for(let i=0;i<r.Z;i+=ev)s+=`<path d="M${X(i+.5)} 212v4" stroke="var(--mut)"/><text class="mn" x="${X(i+.5)}" y="227" text-anchor="middle">${i+1}</text>`;
+  s+=`<text class="mn" x="248" y="239" text-anchor="middle">Ranura</text><path id="mfA" fill="var(--acc)" opacity=".14"/><path id="mfC" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/><path id="mfP" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/><path id="mfX" stroke="var(--ink)" stroke-width="1"/><circle id="mfD" r="4.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2" style="display:none"/></svg>`;
+  $('mfW').innerHTML=s;
+  $('mfWho').textContent=one?`Se muestra solo la fase ${NAME[phase]}.`:'Se suman las 3 fases.';
+  // armónicos
+  const all=[];let sq=0;for(let n=1;n<=Math.max(25*r.p,4*r.Z);n++){const h=d.har(n);if(h.A>.005*d.h1.A)all.push(h)}
+  const v=d.wave(.3),F1=d.h1,ins=one?F1.A*Math.abs(Math.cos(.3-PH.indexOf(phase)*2*Math.PI/3)):F1.A;v.forEach(x=>sq+=x*x/r.Z);const dist=Math.sqrt(Math.max(0,2*sq/(ins*ins)-1))*100;
+  const int=all.every(h=>h.n%r.p===0),lab=h=>F(h.n/(int?r.p:1)),L=all.slice(0,13),top=Math.max(...L.map(h=>h.A)),bw=408/L.length,b=Math.min(24,bw-4);
+  s=`<svg viewBox="0 0 460 240" role="img" aria-label="Armónicos de la onda, en porcentaje de la principal"><text class="mn" x="4" y="11">% de la principal</text><path d="M44 200H452" stroke="var(--mut)"/>`;
+  L.forEach((h,i)=>{const x=44+(i+.5)*bw,H=Math.max(1.5,h.A/top*160),y=200-H,c=Math.min(4,H/2,b/2);s+=`<path d="M${x-b/2} 200V${y+c}q0 ${-c} ${c} ${-c}h${b-2*c}q${c} 0 ${c} ${c}V200z" fill="var(--${h.dir<0?'mut':'acc'})"/><text x="${x}" y="${y-5}" text-anchor="middle"${h===L.find(k=>k.n===r.p)?' style="font-weight:700"':''}>${F(h.A/F1.A*100,h.A/F1.A<.1?1:0)}</text><text x="${x}" y="216" text-anchor="middle"${h.n===r.p?' style="font-weight:700"':''}>${lab(h)}</text>`});
+  $('mfH').innerHTML=s+`<text class="mn" x="248" y="234" text-anchor="middle">${int?'Orden del armónico (1 = principal)':`Pares de polos de cada onda (${r.p} = principal)`}</text></svg>`;
+  $('mfL1').textContent=one?'No gira (pulsa)':'Gira igual que la principal';$('mfL2').style.display=L.some(h=>h.dir<0)?'':'none';
+  $('mfK').innerHTML=kv([['Onda principal, por polo',F(F1.A,0)+' A·vuelta'],['Mayor armónico',all.length>1?(h=>`${int?'orden ':''}${lab(h)}${int?'':' pares'} (${F(h.A/F1.A*100,1)} %)`)(all.filter(h=>h!==all.find(k=>k.n===r.p)).sort((x,y)=>y.A-x.A)[0]):'—'],['Distorsión total de la onda',F(dist,1)+' %']]);
+  MF.dist=dist;
+  $('mfTab').innerHTML=`<table><tr><th>${int?'Orden':'Pares de polos'}</th><th>A·vuelta</th><th>% de la principal</th><th>Giro</th></tr>`+L.map(h=>`<tr><td>${lab(h)}</td><td>${F(h.A,1)}</td><td>${F(h.A/F1.A*100,1)}</td><td>${h.dir?h.dir>0?'Igual':'Al revés':'Pulsa'}</td></tr>`).join('')+'</table>'+(all.length>L.length?`<p class="mut">Se listan los primeros ${L.length}. Se omiten los menores de 0,5 %.</p>`:'<p class="mut">Se omiten los menores de 0,5 %.</p>');
+  mmfPaint();
+}
+function mmfPaint(){
+  if(!MF.d||!$('mfP')||!S||S.err)return;const Z=S.Z,v=MF.d.wave(AX.t),X=MF.X,Y=a=>(115-a*MF.k).toFixed(1);
+  let p=`M${X(0)} ${Y(v[Z-1])}`;for(let i=0;i<Z;i++)p+=`H${X(i+.5).toFixed(1)}V${Y(v[i])}`;p+=`H${X(Z)}`;
+  const g=MF.d.fund(AX.t),n=Math.max(120,S.p*24);let c='';for(let k=0;k<=n;k++){const u=k/n*Z;c+=(k?'L':'M')+X(u).toFixed(1)+' '+Y(g((u-.5)*2*Math.PI/Z))}
+  $('mfP').setAttribute('d',p);$('mfA').setAttribute('d',p+`V115H${X(0)}z`);$('mfC').setAttribute('d',c);
+  $('mfT').textContent=(AX.rot?'':'Instante mostrado: ')+'corriente '+(phase==='all'?PH:[phase]).map(h=>`${NAME[h]} ${F(Math.round(Math.cos(AX.t-PH.indexOf(h)*2*Math.PI/3)*100),0)} %`).join(', ')+' de su valor máximo.';
+  if(MF.x!==null&&MF.x<=Z){const i=mod(Math.floor(MF.x-.5),Z),x=X(MF.x);$('mfX').setAttribute('d',`M${x} 20V212`);const o=$('mfD');o.style.display='';o.setAttribute('cx',x);o.setAttribute('cy',Y(v[i]));
+    $('mfR').innerHTML=`<b>Entre las ranuras ${i+1} y ${(i+1)%Z+1}:</b> ${F(v[i],0)} A·vuelta. Onda principal en ese punto: ${F(g((MF.x-.5)*2*Math.PI/Z),0)} A·vuelta.`}
+  else $('mfR').textContent='Toque la onda para leer su valor.';
+}
+{const at=e=>{const b=$('mfW').firstElementChild.getBoundingClientRect(),u=((e.clientX-b.left)/b.width*460-44)/408;if(!S||S.err||u<0||u>1)return;MF.x=u*S.Z;mmfPaint()};$('mfW').onpointerdown=at;$('mfW').onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)at(e)}}
 function axPaint(){
+  mmfPaint();
   const v=$('axial').firstElementChild;if(!v||!S||S.err)return;const g=v.querySelector('#axPole'),on=AX.rot;
   g.style.display=on?'':'none';v.querySelector('#axArc').style.opacity=on?.12:1;
   PH.forEach((h,k)=>{const i=on?Math.cos(AX.t-k*2*Math.PI/3):1;v.classList.toggle('r'+h,i<0);v.querySelectorAll('.s'+h+' .cop').forEach(e=>e.style.opacity=on?.2+.8*Math.abs(i):1)});
@@ -513,7 +579,7 @@ $('axial').onkeydown=e=>{const h=e.target.closest('.hit');if(h&&(e.key==='Enter'
 $('axLink').onclick=e=>{e.target.classList.toggle('on');if(!S.err)axial()};
 $('devM').onclick=e=>{const b=e.target.closest('button');if(!b)return;devJoin=b.dataset.d==='u';document.querySelectorAll('#devM button').forEach(x=>x.classList.toggle('on',x===b));if(!S.err)dev()};
 $('axClr').onclick=()=>{AX.sel=null;if(!S.err)axial()};
-$('axRot').onclick=e=>{AX.rot=e.target.classList.toggle('on');e.target.textContent=AX.rot?'Detener polos':'Girar polos N/S';AX.last=performance.now();if(AX.rot)axLoop();else axPaint()};
+$('axRot').onclick=$('mfRot').onclick=()=>{AX.rot=!AX.rot;for(const [i,a,b] of [['axRot','Detener polos','Girar polos N/S'],['mfRot','Detener la onda','Mover la onda']]){$(i).classList.toggle('on',AX.rot);$(i).textContent=AX.rot?a:b}AX.last=performance.now();if(AX.rot)axLoop();else axPaint()};
 
 /* ---------- conexiones ---------- */
 function wires(){
