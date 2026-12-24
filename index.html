@@ -163,14 +163,14 @@ body,.mut,h3,table,.foot,.top p,.leg{font-size:18px}h1{font-size:26px}.st,textar
 <label>Vías en paralelo a<select id="a"></select></label>
 <label>Largo medio de espira (m), 0 = estimar<input id="mlt" type="number" value="0" step="0.01"></label>
 </div>
-<h3>Medidas del núcleo</h3><p class="mut">Mida con el núcleo ya limpio. De, hs, bt y hy son opcionales: en 0 se estiman, solo para dibujar.</p><div class="g">
-<label>Diámetro interior del estator D (cm)<input id="D" type="number" value="12" step="0.1"></label>
-<label>Diámetro exterior del estator De (cm)<input id="gDe" type="number" value="0" min="0" step="0.1"></label>
-<label>Largo del paquete L (cm)<input id="L" type="number" value="10" step="0.1"></label>
+<h3>Medidas del núcleo</h3><p class="mut">Mida con el núcleo ya limpio. El diámetro exterior, la ranura, el diente y el yugo son opcionales: en 0 se estiman, solo para dibujar.</p><div class="g">
+<label>Diámetro interior del estator (cm)<input id="D" type="number" value="12" step="0.1"></label>
+<label>Diámetro exterior del estator (cm)<input id="gDe" type="number" value="0" min="0" step="0.1"></label>
+<label>Largo del paquete (cm)<input id="L" type="number" value="10" step="0.1"></label>
 <label>Área útil de ranura, sin aislamiento (mm²)<input id="As" type="number" value="110" step="1"></label>
-<label>Profundidad de ranura hs (mm)<input id="ghs" type="number" value="0" min="0" step="0.1"></label>
-<label>Ancho de diente bt (mm)<input id="gbt" type="number" value="0" min="0" step="0.1"></label>
-<label>Altura del yugo hy (mm)<input id="ghy" type="number" value="0" min="0" step="0.1"></label>
+<label>Profundidad de ranura (mm)<input id="ghs" type="number" value="0" min="0" step="0.1"></label>
+<label>Ancho de diente (mm)<input id="gbt" type="number" value="0" min="0" step="0.1"></label>
+<label>Altura del yugo (mm)<input id="ghy" type="number" value="0" min="0" step="0.1"></label>
 </div><p class="bad hide" id="nucE"></p>
 <div id="fDis"><h3>Objetivo de diseño</h3><p class="mut" id="machN"></p><div class="g">
 <label>Potencia útil (kW)<input id="Pk" type="number" value="2.2" step="0.1"></label>
@@ -240,7 +240,7 @@ body,.mut,h3,table,.foot,.top p,.leg{font-size:18px}h1{font-size:26px}.st,textar
 <details><summary>Cómo se estiman y qué se supone</summary>
 <p>El modelo 3D, el corte y la vista lateral están a escala; en 3D, un hilo muy fino se dibuja algo más grueso para que se vea. Los <b>dientes</b> se dibujan de lados paralelos y sin la boca angosta de la ranura; la forma real puede ser distinta.</p>
 <p>Lo que quede en 0 se deduce de las otras medidas o se estima: <b>diente</b> igual a la mitad del paso entre ranuras, <b>profundidad de ranura</b> según el área útil, y <b>yugo</b> para que trabaje a 1,5 T con el flujo por polo calculado. Son supuestos de esta herramienta: use las medidas de su máquina.</p>
-<p class="st">As = (π/Z)·hs² + (τs − bt)·hs<br>De = D + 2·hs + 2·hy<br>yugo = B·D/(2·p·1,5 T)</p></details>
+<p class="st">área de ranura = (π/ranuras)·profundidad² + (paso entre ranuras − diente)·profundidad<br>diámetro exterior = diámetro interior + 2·profundidad de ranura + 2·yugo<br>yugo = B·diámetro interior/(polos·1,5 T)</p></details>
 </div></div>
 </section>
 
@@ -499,8 +499,8 @@ function texts(){
   if(r.J>8)h+='<p class="bad">J supera 8 A/mm², el extremo típico bajo 100 kW.</p>';
   if(mode==='reb')h+='<h3>Con el cambio solicitado</h3><div class="out">'+kv([['Tensión / frecuencia',`${F(r.V2,0)} V / ${F(r.f2,0)} Hz`],['Potencia resultante aprox.',F(r.pw*100,0)+' % de la original'],['Nuevas espiras por bobina',r.Nb2],['Sección necesaria (misma J)',F(r.S2,3)+' mm²'],['Con su alambre',`${r.h2} × AWG ${r.awg2} = ${F(r.S2r,3)} mm² (${F((r.S2r/r.S2-1)*100,1)} %)`],['Llenado (cobre/ranura)',fillTxt(r.fill2)],['B resultante',F(r.B2,3)+' T']])+'</div><p class="mut">Misma conexión y vías. Verifique que la aislación soporte la nueva tensión. Al cambiar de frecuencia cambian velocidad, ventilación y potencia.</p>';
   $('full').innerHTML=h;
-  $('steps').innerHTML=[`q = Z/(3·2p) = ${r.Z}/(3·${r.P}) = ${F(r.q,3)}`,`τ = Z/2p = ${F(r.tau,2)}`,`kd = |Σ fasores de fase| / n° de bobinas = ${F(r.kd,4)}`,`kp = sin((y/τ)·90°) = ${F(r.kp,4)}`,`Φ = B·D·L/p (p = ${r.p} pares de polos)`,mode==='dis'?`N objetivo = Vf/(4,44·f·Φ·kw) = ${F(r.Nobj,1)}; espiras/bobina = N·a/bobinas por fase = ${F(r.Nobj*r.a/r.nc,2)} → ${r.Nb}`:`B = Vf·p/(4,44·f·N·D·L·kw) = ${F(r.B,3)} T`,`N = espiras/bobina × bobinas por fase / a = ${r.Nb}·${r.nc}/${r.a} = ${F(r.N,1)}`,mode==='dis'?`I = P/(√3·V·η·cosφ) = ${F(r.IL,2)} A;  S = I_fase/(a·J) = ${F(r.Sreq,3)} mm²`:`J = I_fase/(a·S) = ${F(r.J,2)} A/mm²`,`Llenado = hilos por ranura × π·d²/4 / área = ${F(r.fill,1)} % (con esmalte, d = ${F(r.de,3)} mm: ${F(r.fillE,1)} %)`,num('mlt')>0?'Largo de espira: ingresado':`Largo de espira = 2·(L + l_cabeza) = ${F(r.mlt,3)} m`,`R75 = 0,017241·N·l/(S·a)·[1+0,00393·55] = ${F(r.R,3)} Ω`,!nu.err&&nu.Bt?`B diente = B·τs/(0,95·bt) = ${F(nu.Bt,2)} T`:'',!nu.err&&nu.By?`B yugo = Φ/(2·0,95·hy·L) = ${F(nu.By,2)} T`:'',mode==='reb'?`N nuevo = N·(V2/V1)·(f1/f2) si se mantiene el par, o ·√(f1/f2) si se mantiene la potencia;  S nueva = S·N/N nuevo`:''].filter(Boolean).join('<br>');
-  $('ficha').value=[`FICHA DE BOBINADO (${mode==='dis'?'diseño':'rebobinado'}, máquina ${isS()?'síncrona':'de inducción'})`,`Z=${r.Z}  Polos=${r.P}  Devanado=${r.conc?'concentrado':'distribuido'}  Capas=${r.lay}  Paso=1-${r.y+1}`,`Espiras/bobina=${mode==='reb'?r.Nb2:r.Nb}  Hilo=${mode==='reb'?r.h2+' x AWG '+r.awg2:r.h+' x AWG '+r.awg}`,`Bobinas=${r.coils.length}  Grupos/fase=${r.groups.A.length}  Vias=${r.a}  Conexion=${r.cx==='Y'?'Estrella':'Triangulo'}`,`Nucleo (mm): D=${F(nu.D,1)}  L=${F(nu.L,1)}  As=${F(r.As,1)} mm2`+[['hs','hs',1],['bt','bt',1],['hy','hy',1],['Re','De',2]].filter(x=>nu.src[x[0]]!=='Estimado').map(x=>`  ${x[1]}=${F(nu[x[0]]*x[2],1)}`).join(''),`Tension=${mode==='reb'?r.V2:r.VL} V  f=${mode==='reb'?r.f2:r.f} Hz`,...PH.map(h=>`Fase ${NAME[h]}: `+r.groups[h].map(g=>`${g.id}(${g.pol>0?'+':'-'}) `+g.coils.map(c=>`${c.s+1}-${c.e+1}`).join(', ')).join(' | '))].join('\n');
+  $('steps').innerHTML=[`q = Z/(3·2p) = ${r.Z}/(3·${r.P}) = ${F(r.q,3)}`,`τ = Z/2p = ${F(r.tau,2)}`,`kd = |Σ fasores de fase| / n° de bobinas = ${F(r.kd,4)}`,`kp = sin((y/τ)·90°) = ${F(r.kp,4)}`,`Φ = B·D·L/p (p = ${r.p} pares de polos)`,mode==='dis'?`N objetivo = Vf/(4,44·f·Φ·kw) = ${F(r.Nobj,1)}; espiras/bobina = N·a/bobinas por fase = ${F(r.Nobj*r.a/r.nc,2)} → ${r.Nb}`:`B = Vf·p/(4,44·f·N·D·L·kw) = ${F(r.B,3)} T`,`N = espiras/bobina × bobinas por fase / a = ${r.Nb}·${r.nc}/${r.a} = ${F(r.N,1)}`,mode==='dis'?`I = P/(√3·V·η·cosφ) = ${F(r.IL,2)} A;  S = I_fase/(a·J) = ${F(r.Sreq,3)} mm²`:`J = I_fase/(a·S) = ${F(r.J,2)} A/mm²`,`Llenado = hilos por ranura × π·d²/4 / área = ${F(r.fill,1)} % (con esmalte, d = ${F(r.de,3)} mm: ${F(r.fillE,1)} %)`,num('mlt')>0?'Largo de espira: ingresado':`Largo de espira = 2·(L + l_cabeza) = ${F(r.mlt,3)} m`,`R75 = 0,017241·N·l/(S·a)·[1+0,00393·55] = ${F(r.R,3)} Ω`,!nu.err&&nu.Bt?`B diente = B·paso entre ranuras/(0,95·ancho de diente) = ${F(nu.Bt,2)} T`:'',!nu.err&&nu.By?`B yugo = Φ/(2·0,95·altura del yugo·largo) = ${F(nu.By,2)} T`:'',mode==='reb'?`N nuevo = N·(V2/V1)·(f1/f2) si se mantiene el par, o ·√(f1/f2) si se mantiene la potencia;  S nueva = S·N/N nuevo`:''].filter(Boolean).join('<br>');
+  $('ficha').value=[`FICHA DE BOBINADO (${mode==='dis'?'diseño':'rebobinado'}, máquina ${isS()?'síncrona':'de inducción'})`,`Z=${r.Z}  Polos=${r.P}  Devanado=${r.conc?'concentrado':'distribuido'}  Capas=${r.lay}  Paso=1-${r.y+1}`,`Espiras/bobina=${mode==='reb'?r.Nb2:r.Nb}  Hilo=${mode==='reb'?r.h2+' x AWG '+r.awg2:r.h+' x AWG '+r.awg}`,`Bobinas=${r.coils.length}  Grupos/fase=${r.groups.A.length}  Vias=${r.a}  Conexion=${r.cx==='Y'?'Estrella':'Triangulo'}`,`Nucleo (mm): Diametro interior=${F(nu.D,1)}  Largo=${F(nu.L,1)}  Area de ranura=${F(r.As,1)} mm2`+[['hs','Ranura',1],['bt','Diente',1],['hy','Yugo',1],['Re','Diametro exterior',2]].filter(x=>nu.src[x[0]]!=='Estimado').map(x=>`  ${x[1]}=${F(nu[x[0]]*x[2],1)}`).join(''),`Tension=${mode==='reb'?r.V2:r.VL} V  f=${mode==='reb'?r.f2:r.f} Hz`,...PH.map(h=>`Fase ${NAME[h]}: `+r.groups[h].map(g=>`${g.id}(${g.pol>0?'+':'-'}) `+g.coils.map(c=>`${c.s+1}-${c.e+1}`).join(', ')).join(' | '))].join('\n');
 }
 
 /* ---------- esquema desarrollado ---------- */
@@ -1011,16 +1011,16 @@ function buildMed(){
     const o=put(k,new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),sizeAttenuation:false,depthTest:false,transparent:true})));o.renderOrder=11;o.position.copy(p);o.userData.t='t';o.userData.w=cv.width/64};
   const dim=(k,a,b)=>{line(k,a,b);tip(k,a,b);tip(k,b,a)},f1=x=>F(x,x<10?2:1)+' mm',zf=z+.06,D=Math.PI/180,out=m.Re+1.35/u;
   const call=(k,deg,q1,q2,t)=>{const a=deg*D;dim(k,P(a,q1,zf),P(a,q2,zf));line(k,P(a,q2,zf),P(a,out-.45/u,zf));text(k,t,P(a,out,zf))}; // cota radial con su etiqueta afuera
-  dim('D',P(-Math.PI/2,m.R,zf),P(Math.PI/2,m.R,zf));text('D',`D ${f1(m.D)}`,P(-110*D,m.R*.45,zf));
-  {const a=312*D;dim('Re',P(a+Math.PI,m.Re,zf),P(a,m.Re,zf));text('Re',`De ${f1(2*m.Re)}`,P(a,out-.4/u,zf))}
+  dim('D',P(-Math.PI/2,m.R,zf),P(Math.PI/2,m.R,zf));text('D',`Interior ${f1(m.D)}`,P(-140*D,m.R*.36,zf));
+  {const a=312*D;dim('Re',P(a+Math.PI,m.Re,zf),P(a,m.Re,zf));text('Re',`Exterior ${f1(2*m.Re)}`,P(a,out-.4/u,zf))}
   const at=d=>Math.round(d*D/da)*da/D; // centro de la ranura más cercana
   const sl=360/r.Z,aS=at(258),aA=at(aS-Math.max(24,sl)),aT=at(aA-Math.max(24,sl*1.5));
-  call('hs',aS,m.R,m.R+m.hs,`hs ${f1(m.hs)}`);call('hy',aS+17,m.R+m.hs,m.Re,`hy ${f1(m.hy)}`);
-  {const a=aA*D;line('As',P(a,m.R+m.hs*.5,zf),P(a,out-.45/u,zf));text('As',`As ${F(m.As,1)} mm²`,P(a,out,zf))}
-  {const a=aT*D,q3=m.R*.985,n=8;for(let i=0;i<n;i++)line('ts',P(a+da*i/n,m.R,zf),P(a+da*(i+1)/n,m.R,zf));line('ts',P(a,m.R*.96,zf),P(a,m.R*1.04,zf));line('ts',P(a+da,m.R*.96,zf),P(a+da,m.R*1.04,zf));line('ts',P(a+da/2,m.R,zf),P(a+da/2,out-.45/u,zf));text('ts',`τs ${f1(m.ts)}`,P(a+da/2,out,zf))}
-  {const a=(at(180)+sl/2)*D,w=Math.asin(m.bt/2/(m.R+m.hs/2)),q3=m.R+m.hs/2;dim('bt',P(a-w,q3,zf),P(a+w,q3,zf));line('bt',P(a,q3,zf),P(a,out-.45/u,zf));text('bt',`bt ${f1(m.bt)}`,P(a,out,zf))}
-  {const a=(cut?104:112)*D,q4=m.Re+.55/u;dim('L',P(a,q4,-z),P(a,q4,z));for(const h of [-z,z])line('L',P(a,m.Re,h),P(a,q4+.2/u,h));text('L',`L ${f1(m.L)}`,P(a,q4+.8/u,0))}
-  {const q5=m.Re+.45/u,n=24;for(let i=0;i<n;i++)line('y',P(A+(B-A)*i/n,q5,zf),P(A+(B-A)*(i+1)/n,q5,zf));for(const a of [A,B])line('y',P(a,q,zf),P(a,q5+.2/u,zf));text('y',`y ${m.y} ranura${m.y>1?'s':''}`,P((A+B)/2,q5+.75/u,zf))}
+  call('hs',aS,m.R,m.R+m.hs,`Ranura ${f1(m.hs)}`);call('hy',aS+17,m.R+m.hs,m.Re,`Yugo ${f1(m.hy)}`);
+  {const a=aA*D;line('As',P(a,m.R+m.hs*.5,zf),P(a,out-.45/u,zf));text('As',`Área ${F(m.As,1)} mm²`,P(a,out,zf))}
+  {const a=aT*D,q3=m.R*.985,n=8;for(let i=0;i<n;i++)line('ts',P(a+da*i/n,m.R,zf),P(a+da*(i+1)/n,m.R,zf));line('ts',P(a,m.R*.96,zf),P(a,m.R*1.04,zf));line('ts',P(a+da,m.R*.96,zf),P(a+da,m.R*1.04,zf));line('ts',P(a+da/2,m.R,zf),P(a+da/2,out-.45/u,zf));text('ts',`Entre ranuras ${f1(m.ts)}`,P(a+da/2,out,zf))}
+  {const a=(at(180)+sl/2)*D,w=Math.asin(m.bt/2/(m.R+m.hs/2)),q3=m.R+m.hs/2;dim('bt',P(a-w,q3,zf),P(a+w,q3,zf));line('bt',P(a,q3,zf),P(a,out-.45/u,zf));text('bt',`Diente ${f1(m.bt)}`,P(a,out,zf))}
+  {const a=(cut?104:112)*D,q4=m.Re+.55/u;dim('L',P(a,q4,-z),P(a,q4,z));for(const h of [-z,z])line('L',P(a,m.Re,h),P(a,q4+.2/u,h));text('L',`Largo ${f1(m.L)}`,P(a,q4+.8/u,0))}
+  {const q5=m.Re+.45/u,n=24;for(let i=0;i<n;i++)line('y',P(A+(B-A)*i/n,q5,zf),P(A+(B-A)*(i+1)/n,q5,zf));for(const a of [A,B])line('y',P(a,q,zf),P(a,q5+.2/u,zf));text('y',`Paso de bobina: ${m.y} ranura${m.y>1?'s':''}`,P((A+B)/2,q5+.75/u,zf))}
   // hilo y espira: etiquetas dentro del hueco del estator
   for(const [k,t,o,deg,h] of [['lm',`Espira ${F(m.lm,0)} mm`,P((A+B)/2,q,z+ov),35,.8],['d',`Hilo Ø ${F(m.d,2)} mm`,P(A,q,z),45,.36]]){const e=P(deg*D,m.R*h,zf);line(k,o,e);text(k,t,e)}
   medPaint();
@@ -1056,8 +1056,8 @@ function medidas(){ // todo en mm; lo que no se mide se deduce de lo demás o se
   m.Ag=A*m.hs*m.hs+b*m.hs;
   m.tp=Math.PI*D/r.P;m.cab=Math.max(0,r.mlt*500-L);m.lm=r.mlt*1000;m.d=r.d;m.y=r.y;
   const kf=.95;m.Bt=bt?r.B*ts/(m.bt*kf):0;m.By=m.src.hy!=='Estimado'?r.phi*1e6/(2*m.hy*L*kf):0; // T; yugo: medio flujo por polo
-  m.err=m.bt>=ts?`El ancho de diente debe ser menor que el paso entre ranuras (${F(ts,1)} mm).`:m.hs<=0||m.hy<=0?`El diámetro exterior del estator no alcanza: debe ser mayor que ${F((R+(m.hs>0?m.hs:hy))/5,1)} cm.`:Re&&hs&&hy&&Math.abs(Re-R-hs-hy)>.02*Re?`Las medidas no calzan: D/2 + hs + hy = ${F(R+hs+hy,1)} mm, pero De/2 = ${F(Re,1)} mm.`:m.lm<=2*L?'El largo medio de espira debe ser mayor que dos veces L.':'';
-  m.warn=!m.err&&hs&&bt&&r.As>m.Ag*1.005?`El área útil ingresada (${F(r.As,1)} mm²) es mayor que la que cabe entre los dientes (${F(m.Ag,1)} mm²). Revise As, hs o bt: el llenado saldría menor que el real.`:'';
+  m.err=m.bt>=ts?`El ancho de diente debe ser menor que el paso entre ranuras (${F(ts,1)} mm).`:m.hs<=0||m.hy<=0?`El diámetro exterior del estator no alcanza: debe ser mayor que ${F((R+(m.hs>0?m.hs:hy))/5,1)} cm.`:Re&&hs&&hy&&Math.abs(Re-R-hs-hy)>.02*Re?`Las medidas no calzan: radio interior + ranura + yugo = ${F(R+hs+hy,1)} mm, pero el radio exterior es ${F(Re,1)} mm.`:m.lm<=2*L?'El largo medio de espira debe ser mayor que dos veces el largo del paquete.':'';
+  m.warn=!m.err&&hs&&bt&&r.As>m.Ag*1.005?`El área útil ingresada (${F(r.As,1)} mm²) es mayor que la que cabe entre los dientes (${F(m.Ag,1)} mm²). Revise el área, la profundidad de ranura o el ancho de diente: el llenado saldría menor que el real.`:'';
   return m}
 function med(){
   const r=S,m=medidas(),f1=x=>F(x,x<10?2:1)+' mm';
@@ -1073,9 +1073,9 @@ function med(){
    const th=q=>da/2-Math.asin(m.bt/2/q),q1=m.R+m.hs;
    for(let i=0;i<r.Z;i++)s+=`<path d="M${P(i*da-th(m.R),m.R)}A${N(m.R*k)} ${N(m.R*k)} 0 0 1 ${P(i*da+th(m.R),m.R)}L${P(i*da+th(q1),q1)}A${N(q1*k)} ${N(q1*k)} 0 0 0 ${P(i*da-th(q1),q1)}Z" fill="#c8893a" fill-opacity=".55" stroke="var(--ink)" stroke-width=".6"/>`;
    const e=-Math.PI/4,ex=cx+m.Re*k*Math.sin(-e),ey=cy-m.Re*k*Math.cos(e),q=m.Re*k+11,A=(a,z)=>[cx+z*Math.sin(a),cy-z*Math.cos(a)],b=m.y*da,[p1,p2]=[A(0,q),A(b,q)],mid=A(b/2,q+8);
-   s+=g('D',dim(cx-m.R*k,cy,cx+m.R*k,cy),cx-m.R*k*.48,cy+20,`D = ${f1(m.D)}`);
-   {const o=m.Re*k*Math.SQRT1_2;s+=g('Re',dim(cx+o,cy+o,cx-o,cy-o),cx-o-6,cy-o-8,`De = ${f1(2*m.Re)}`);}
-   s+=g('y',`M${A(0,m.R*k+m.hs*k*.5).map(N)}L${A(0,q+4).map(N)}M${A(b,m.R*k+m.hs*k*.5).map(N)}L${A(b,q+4).map(N)}M${p1.map(N)}A${N(q)} ${N(q)} 0 ${b>Math.PI?1:0} 1 ${p2.map(N)}`+tip(...p2,b,6)+tip(...p1,Math.PI,6),Math.min(mid[0]+4,358),mid[1]-4,`y = ${m.y} ranura${m.y>1?'s':''}`,'start');
+   s+=g('D',dim(cx-m.R*k,cy,cx+m.R*k,cy),cx-m.R*k*.48,cy+20,`Interior ${f1(m.D)}`);
+   {const o=m.Re*k*Math.SQRT1_2;s+=g('Re',dim(cx+o,cy+o,cx-o,cy-o),cx-o-6,cy-o-8,`Exterior ${f1(2*m.Re)}`);}
+   s+=g('y',`M${A(0,m.R*k+m.hs*k*.5).map(N)}L${A(0,q+4).map(N)}M${A(b,m.R*k+m.hs*k*.5).map(N)}L${A(b,q+4).map(N)}M${p1.map(N)}A${N(q)} ${N(q)} 0 ${b>Math.PI?1:0} 1 ${p2.map(N)}`+tip(...p2,b,6)+tip(...p1,Math.PI,6),Math.min(mid[0]+4,340),mid[1]-4,`Paso: ${m.y} ranura${m.y>1?'s':''}`,'start');
    $('mdF').innerHTML=s+'</svg>'}
   // detalle radial: el arco se dibuja recto
   {const k=330/(m.hy+m.hs),y0=14,y1=y0+m.hy*k,y2=y1+m.hs*k,W=250,H=y2+14,tk=m.ts*k,c=125,sw=tk-m.bt*k;
@@ -1083,30 +1083,30 @@ function med(){
    const n=Math.ceil(W/2/tk)+1;for(let i=-n;i<=n;i++)s+=`<rect ${i?'':'class="mdS"'} x="${N(c+i*tk-sw/2)}" y="${N(y1)}" width="${N(sw)}" height="${N(y2-y1)}" fill="#c8893a" fill-opacity="${i?.3:.6}" stroke="var(--ink)" stroke-width="${i?.6:1.4}"/>`;
    s+='</g>';
    // cotas a la derecha, separadas para que no se encimen
-   const it=[['hy',y0,y1,`Yugo estator ${f1(m.hy)}`],['hs',y1,y2,`Ranura hs ${m.src.hs==='Estimado'?'≈':'='} ${f1(m.hs)}`]];
+   const it=[['hy',y0,y1,`Yugo estator ${f1(m.hy)}`],['hs',y1,y2,`Ranura ${m.src.hs==='Estimado'?'≈ ':''}${f1(m.hs)}`]];
    const ty=it.map(x=>(x[1]+x[2])/2);for(let i=1;i<ty.length;i++)ty[i]=Math.max(ty[i],ty[i-1]+22);let o=ty[ty.length-1]-(H-8);if(o>0)for(let i=ty.length-1;i>=0;i--)ty[i]=Math.min(ty[i],H-8-(ty.length-1-i)*22);
    it.forEach(([i,a,b,t],n)=>s+=g(i,`M254 ${N(a)}H272M254 ${N(b)}H272`+(b-a>16?dim(264,a,264,b):`M264 ${N(a)}V${N(b)}`)+`M264 ${N((a+b)/2)}L280 ${N(ty[n])}`,284,ty[n]+5,t,'start'));
    const ym=(y1+y2)/2,wr=Math.max(2.5,m.d*k/2);
-   if(tk<236)s+=g('ts',`M${N(c-tk/2)} ${N(y1-14)}V${N(y1+6)}M${N(c+tk/2)} ${N(y1-14)}V${N(y1+6)}`+dim(c-tk/2,y1-8,c+tk/2,y1-8),192,y1-16,`τs = ${f1(m.ts)}`);
-   if(m.bt*k>14)s+=g('bt',dim(c+sw/2,y2-14,c+sw/2+m.bt*k,y2-14),Math.min(c+sw/2+m.bt*k/2,205),y2-20,`bt = ${f1(m.bt)}`);
-   s+=g('As',`M${c-sw*.25} ${N(y1+10)}L${N(Math.min(c-sw*.25,82))} ${N(y0+24)}`,68,y0+19,`As = ${F(m.As,1)} mm²`,'middle');
+   if(tk<236)s+=g('ts',`M${N(c-tk/2)} ${N(y1-14)}V${N(y1+6)}M${N(c+tk/2)} ${N(y1-14)}V${N(y1+6)}`+dim(c-tk/2,y1-8,c+tk/2,y1-8),192,y1-16,`Entre ranuras ${f1(m.ts)}`);
+   if(m.bt*k>14)s+=g('bt',dim(c+sw/2,y2-14,c+sw/2+m.bt*k,y2-14),Math.min(c+sw/2+m.bt*k/2,205),y2-20,`Diente ${f1(m.bt)}`);
+   s+=g('As',`M${c-sw*.25} ${N(y1+10)}L${N(Math.min(c-sw*.25,82))} ${N(y0+24)}`,68,y0+19,`Área ${F(m.As,1)} mm²`,'middle');
    s+=`<circle cx="${c}" cy="${N(ym)}" r="${N(wr)}" fill="#c8893a" stroke="var(--ink)" stroke-width="1.2"/>`+g('d',`M${N(c-wr)} ${N(ym)}L${N(c-wr-24)} ${N(ym+16)}`,Math.max(8,c-wr-94),ym+32,`Hilo Ø ${F(m.d,2)} mm`,'start');
    $('mdD').innerHTML=s+'</svg>';
    $('mdZ').textContent='Una porción del corte, enderezada. Arriba, el exterior; abajo, el interior del estator.'}
   // vista lateral
   {const cu=Math.PI*m.D*m.y/r.Z,ov=Math.sqrt(Math.max((m.cab*.2)**2,(m.cab/2)**2-(cu/2)**2)),k=Math.min(290/(m.L+2*ov),190/Math.max(2*m.Re,cu)),cx=230,cy=112,w=m.L*k/2,h=m.Re*k,b=m.R*k,o=ov*k,u=cu*k/2,yb=cy+Math.max(h,u)+22;
    let s=`<svg viewBox="0 0 460 ${N(yb+44)}" role="group" aria-label="Vista lateral a escala con el largo del paquete y una espira"><rect x="${N(cx-w)}" y="${N(cy-h)}" width="${N(2*w)}" height="${N(2*h)}" ${iron}/><path d="M${N(cx-w)} ${N(cy-b)}H${N(cx+w)}M${N(cx-w)} ${N(cy+b)}H${N(cx+w)}" stroke="var(--mut)" stroke-dasharray="6 4"/>`;
-   s+=g('lm',`M${N(cx-w)} ${N(cy-u)}H${N(cx+w)}L${N(cx+w+o)} ${cy}L${N(cx+w)} ${N(cy+u)}H${N(cx-w)}L${N(cx-w-o)} ${cy}Z`,cx,cy+5,`Espira lm = ${F(m.lm,0)} mm`).replace('<path','<path class="esp"');
-   s+=g('L',`M${N(cx-w)} ${N(cy+h+4)}V${N(yb+5)}M${N(cx+w)} ${N(cy+h+4)}V${N(yb+5)}`+dim(cx-w,yb,cx+w,yb),cx,yb+20,`L = ${f1(m.L)}`);
+   s+=g('lm',`M${N(cx-w)} ${N(cy-u)}H${N(cx+w)}L${N(cx+w+o)} ${cy}L${N(cx+w)} ${N(cy+u)}H${N(cx-w)}L${N(cx-w-o)} ${cy}Z`,cx,cy+5,`Espira ${F(m.lm,0)} mm`).replace('<path','<path class="esp"');
+   s+=g('L',`M${N(cx-w)} ${N(cy+h+4)}V${N(yb+5)}M${N(cx+w)} ${N(cy+h+4)}V${N(yb+5)}`+dim(cx-w,yb,cx+w,yb),cx,yb+20,`Largo ${f1(m.L)}`);
    $('mdL').innerHTML=s+'</svg>'}
-  const c=m.src,rows=[['Re','Diámetro exterior del estator','De',2*m.Re,c.Re],['D','Diámetro interior del estator','D',m.D,'Ingresado'],['L','Largo del paquete (largo efectivo)','L',m.L,'Ingresado'],['hy','Altura del yugo','hy',m.hy,c.hy],['hs','Profundidad de ranura','hs',m.hs,c.hs],['bt','Ancho de diente','bt',m.bt,c.bt],['As','Área útil de ranura','As',null,'Ingresado',F(m.As,1)+' mm²'],['ts','Paso entre ranuras, en D','τs',m.ts,'Calculado'],['y','Paso de bobina, en D','y',Math.PI*m.D*m.y/r.Z,'Calculado',null],['lm','Largo medio de espira','lm',m.lm,num('mlt')>0?'Ingresado':'Estimado'],['d','Diámetro desnudo del hilo','d',m.d,mode==='dis'?'Calculado':'Ingresado']];
-  $('mdT').innerHTML='<table><tr><th>Medida</th><th>Símb.</th><th>Valor</th><th>Origen</th></tr>'+rows.map(([k,n,y,x,o,t])=>`<tr data-k="${k}" tabindex="0"><td>${n}</td><td>${y}</td><td>${t||f1(x)}</td><td>${o}</td></tr>`).join('')+'</table>';
-  $('mdK').innerHTML=kv([['Ranuras Z',r.Z],['Polos 2p',r.P],['Frecuencia',F(r.f)+' Hz'],['Corriente nominal de línea',F(r.IL,2)+' A'],['Vueltas por bobina',r.Nb],['Vías en paralelo',r.a],['Hilos en paralelo',r.h]]);
+  const c=m.src,rows=[['Re','Diámetro exterior del estator',2*m.Re,c.Re],['D','Diámetro interior del estator',m.D,'Ingresado'],['L','Largo del paquete (efectivo)',m.L,'Ingresado'],['hy','Altura del yugo',m.hy,c.hy],['hs','Profundidad de ranura',m.hs,c.hs],['bt','Ancho de diente',m.bt,c.bt],['As','Área útil de ranura',null,'Ingresado',F(m.As,1)+' mm²'],['ts','Paso entre ranuras, en el diámetro interior',m.ts,'Calculado'],['y','Paso de bobina, en el diámetro interior',Math.PI*m.D*m.y/r.Z,'Calculado',null],['lm','Largo medio de espira',m.lm,num('mlt')>0?'Ingresado':'Estimado'],['d','Diámetro desnudo del hilo',m.d,mode==='dis'?'Calculado':'Ingresado']];
+  $('mdT').innerHTML='<table><tr><th>Medida</th><th>Valor</th><th>Origen</th></tr>'+rows.map(([k,n,x,o,t])=>`<tr data-k="${k}" tabindex="0"><td>${n}</td><td>${t||f1(x)}</td><td>${o}</td></tr>`).join('')+'</table>';
+  $('mdK').innerHTML=kv([['Ranuras',r.Z],['Polos',r.P],['Frecuencia',F(r.f)+' Hz'],['Corriente nominal de línea',F(r.IL,2)+' A'],['Vueltas por bobina',r.Nb],['Vías en paralelo',r.a],['Hilos en paralelo',r.h]]);
   medSel(MD.sel);
 }
 function medSel(k){
   if(k&&!$('mdT').querySelector(`[data-k="${k}"]`))k=null;MD.sel=k;$('med').classList.toggle('sel',!!k);document.querySelectorAll('#med [data-k]').forEach(e=>e.classList.toggle('on',e.dataset.k===k));
-  const c=k&&$('mdT').querySelector(`[data-k="${k}"]`).cells;$('mdS').innerHTML=c?`<b>${c[0].textContent}: ${c[2].textContent}</b> (${c[1].textContent}, ${c[3].textContent.toLowerCase()})`:'Ninguna medida elegida.';medPaint()}
+  const c=k&&$('mdT').querySelector(`[data-k="${k}"]`).cells;$('mdS').innerHTML=c?`<b>${c[0].textContent}: ${c[1].textContent}</b> (${c[2].textContent.toLowerCase()})`:'Ninguna medida elegida.';medPaint()}
 $('med').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(!t)return;medSel(MD.sel===t.dataset.k?null:t.dataset.k);if(t.tagName==='TR'&&innerWidth<900)$('med3').scrollIntoView({block:'center'})});
 $('mdT').onkeydown=e=>{const t=e.target.closest('[data-k]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();medSel(MD.sel===t.dataset.k?null:t.dataset.k)}};
 function update(){
@@ -1141,7 +1141,7 @@ $('core').onclick=e=>{e.target.classList.toggle('on');if(T3&&T3.core)T3.core.vis
 $('lnk').onclick=e=>{e.target.classList.toggle('on');build3()};
 $('anim').onclick=e=>{if(!T3)return;T3.anim=e.target.classList.toggle('on');if(!T3.anim)build3()};
 $('spin').onclick=e=>{if(T3)T3.spin=e.target.classList.toggle('on')};
-function view(x,y){if(T3){T3.rx=x;T3.ry=y;T3.dist=tab==='wind'?33:tab==='med'?36:27}}
+function view(x,y){if(T3){T3.rx=x;T3.ry=y;T3.dist=tab==='wind'?33:tab==='med'?39:27}}
 $('vIso').onclick=()=>view(0.45,-0.55);$('vFront').onclick=()=>view(0,0);$('vSide').onclick=()=>view(0,Math.PI/2);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('ficha').value);$('copy').textContent='Copiada'}catch(e){$('ficha').select();$('copy').textContent='Seleccionada: copie manualmente'}setTimeout(()=>$('copy').textContent='Copiar ficha',2000)};
 const ids=()=>[...document.querySelectorAll('#datos input,#datos select')];
