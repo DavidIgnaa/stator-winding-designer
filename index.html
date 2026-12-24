@@ -5,12 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stator Winding Designer</title>
 <meta name="claude:search" content="Herramienta interactiva para diseñar y rebobinar estatores trifásicos de máquinas de inducción y síncronas, con devanado distribuido o concentrado y ejemplos por potencia y número de polos. Muestra el estator en 3D con sus bobinas, filtra por fase, dibuja el esquema desarrollado, las conexiones entre grupos y la caja de bornes, y explica cada cálculo. También llamada calculadora de bobinado.">
+<script>
+// tema: manda lo elegido con el botón; si no, el del visor o el del dispositivo
+const TEMA={k:'tema',mq:matchMedia('(prefers-color-scheme:dark)'),
+  get(){try{const t=localStorage.getItem(this.k);if(t==='dark'||t==='light')return t}catch(e){}return this.own||null},
+  apply(){const R=document.documentElement,t=this.get()||R.dataset.theme||(this.mq.matches?'dark':'light');if(R.dataset.tema!==t)R.dataset.tema=t;const b=document.getElementById('tema');if(b)b.setAttribute('aria-label',b.title=t==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro')},
+  flip(){this.own=document.documentElement.dataset.tema==='dark'?'light':'dark';try{localStorage.setItem(this.k,this.own)}catch(e){}this.apply()}};
+TEMA.apply();TEMA.mq.addEventListener('change',()=>TEMA.apply());new MutationObserver(()=>TEMA.apply()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
 <style>
 :root{--bg:#f3f5f8;--card:#fff;--ink:#1b1f24;--mut:#5d6673;--line:#d5dce5;--acc:#1f5f99;--soft:#eaf2fa;--A:#d9443f;--B:#279a55;--C:#3a6fd8}
-@media(prefers-color-scheme:dark){:root{--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39}}
+:root{color-scheme:light}:root[data-tema=dark]{color-scheme:dark;--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39}
+@media(prefers-color-scheme:dark){:root:not([data-tema]){color-scheme:dark;--bg:#11151a;--card:#1a2028;--ink:#e8ecf1;--mut:#9aa5b3;--line:#303945;--acc:#71b2ea;--soft:#1d2b39}}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .w{max-width:760px;margin:0 auto;padding:10px}
+.w{position:relative}h1{padding-right:44px}
+#tema{position:absolute;top:6px;right:6px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;border-radius:50%;color:var(--mut)}#tema:hover{color:var(--ink);background:var(--soft)}#tema svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tema .sol{display:none}:root[data-tema=dark] #tema .sol{display:block}:root[data-tema=dark] #tema .luna{display:none}
 h1{font-size:20px;margin:4px 0}h2{font-size:17px;margin:2px 0 8px}h3{font-size:14px;margin:14px 0 6px}
 p,li{font-size:14px;margin:6px 0}.mut{color:var(--mut);font-size:13px}
 .bar{display:flex;gap:6px;overflow-x:auto;padding:5px 0}
@@ -40,7 +52,7 @@ textarea{width:100%;height:160px;font:12px ui-monospace,monospace;background:var
 #axial .hit,#star .hit{fill:transparent;cursor:pointer;outline:none}#axial .hit:focus-visible,#star .hit:focus-visible{stroke:var(--ink);stroke-width:2}
 /* PC y "Sitio para computador" del celular, que usa un ancho de unos 980 px */
 @media(min-width:900px){
-.w{max-width:1480px;padding:16px 24px 32px}
+.w{max-width:1480px;padding:16px 24px 32px}#tema{top:12px;right:18px}
 h1{font-size:24px}h2{font-size:20px}h3{font-size:15px}
 .nav{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:0 28px;background:var(--bg);padding:4px 0}
 .card{padding:20px}button:hover{border-color:var(--acc)}
@@ -63,13 +75,14 @@ textarea{height:240px}
 p,li,.out,details,summary,button,.mut,h3,table{font-size:18px}h1{font-size:30px}h2{font-size:24px}.st,textarea{font-size:16px}
 .g label{font-size:16px}.g input,.g select{font-size:20px;padding:9px 10px}button{padding:11px 15px}
 #datos .cols,#t3d .cols,#wind .cols,#con .cols{grid-template-columns:minmax(0,1fr) minmax(0,360px)}
-#v3{height:620px}svg text{font-size:13px}#ej table{font-size:15px}textarea{height:420px}
+#v3{height:620px}svg text{font-size:13px}#ej table{font-size:15px}textarea{height:420px}#tema{width:60px;height:60px}#tema svg{width:32px;height:32px}
 }
 </style>
 </head>
 <body>
 <div class="w">
 <h1>Stator Winding Designer</h1>
+<button id="tema" onclick="TEMA.flip()"><svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg><svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button><script>TEMA.apply()</script>
 <p style="margin:0;font-size:13px">Desarrollado por <b>David Olivares Marín</b></p>
 <p class="mut">Diseño, rebobinado y visualización 3D de estatores trifásicos. <span id="src">Los valores iniciales son un ejemplo inventado.</span></p>
 <div class="nav"><div class="bar" id="modes"><button data-m="dis" class="on">Diseñar motor</button><button data-m="reb">Rebobinar motor</button><button data-m="ej">Ejemplos</button></div>
