@@ -1018,7 +1018,7 @@ function buildMed(){
   const s0=(Math.max(1,nq)-1)/2-m.y/2,q=m.R+m.hs*.5,cuE=Math.PI*m.D*m.y/r.Z,ov=Math.sqrt(Math.max((m.cab*.2)**2,(m.cab/2)**2-(cuE/2)**2))*u,A=s0*da,B=(s0+m.y)*da,pt=[];
   const run=(a,b,h1,h2,n)=>{for(let i=0;i<n;i++)pt.push(P(a+(b-a)*i/n,q,h1+(h2-h1)*i/n))};
   run(A,A,-z,z,8);run(A,(A+B)/2,z,z+ov,8);run((A+B)/2,B,z+ov,z,8);run(B,B,z,-z,8);run(B,(A+B)/2,-z,-z-ov,8);run((A+B)/2,A,-z-ov,-z,8);
-  const wire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt,true,'catmullrom',.1),240,Math.max(.055,m.d*u/2),8,true),mat3(0xe08a2e));wire.userData.ks=['lm','d'];root.add(wire);M3.parts.push(wire);
+  const wire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt,true,'catmullrom',.1),240,Math.max(.055,m.d*u/2),8,true),mat3(0xe08a2e));wire.userData.ks=['lm','d'];if(cut){root.add(wire);M3.parts.push(wire)}else{wire.geometry.dispose();wire.material.dispose()}
   // cotas: líneas de grosor constante en pantalla y etiquetas siempre de frente
   const col=hex3(C.txt),ov3=()=>new THREE.MeshBasicMaterial({color:col,transparent:true,depthTest:false}),up=new THREE.Vector3(0,1,0);
   const put=(k,o)=>{o.renderOrder=10;o.userData.k=k;root.add(o);M3.dims.push(o);return o};
@@ -1039,11 +1039,11 @@ function buildMed(){
   {const a=(cut?104:112)*D,q4=m.Re+.55/u;dim('L',P(a,q4,-z),P(a,q4,z));for(const h of [-z,z])line('L',P(a,m.Re,h),P(a,q4+.2/u,h));text('L',`Largo ${f1(m.L)}`,P(a,q4+.8/u,0))}
   {const q5=m.Re+.45/u,n=24;for(let i=0;i<n;i++)line('y',P(A+(B-A)*i/n,q5,zf),P(A+(B-A)*(i+1)/n,q5,zf));for(const a of [A,B])line('y',P(a,q,zf),P(a,q5+.2/u,zf));text('y',`Paso de bobina: ${m.y} ranura${m.y>1?'s':''}`,P((A+B)/2,q5+.75/u,zf))}
   // hilo y espira: etiquetas dentro del hueco del estator
-  for(const [k,t,o,deg,h] of [['lm',`Espira ${F(m.lm,0)} mm`,P((A+B)/2,q,z+ov),35,.8],['d',`Hilo Ø ${F(m.d,2)} mm`,P(A,q,z),45,.36]]){const e=P(deg*D,m.R*h,zf);line(k,o,e);text(k,t,e)}
+  if(cut)for(const [k,t,o,deg,h] of [['lm',`Espira ${F(m.lm,0)} mm`,P((A+B)/2,q,z+ov),35,.8],['d',`Hilo Ø ${F(m.d,2)} mm`,P(A,q,z),45,.36]]){const e=P(deg*D,m.R*h,zf);line(k,o,e);text(k,t,e)}
   medPaint();
 }
 function medPaint(){
-  const k=MD.sel,on=$('mvD').classList.contains('on'),ac=document.documentElement.dataset.tema==='dark'?0x58b0ee:0x0a66a8;
+  const k=[...M3.dims,...M3.parts].some(o=>o.userData.k===MD.sel||o.userData.ks?.includes(MD.sel))?MD.sel:null,on=$('mvD').classList.contains('on'),ac=document.documentElement.dataset.tema==='dark'?0x58b0ee:0x0a66a8;
   M3.dims.forEach(o=>{const me=o.userData.k===k;o.userData.on=me||on;o.material.opacity=k&&!me?.13:1;if(o.userData.t!=='t')o.material.color.setHex(me?ac:hex3(c3().txt));o.renderOrder=(o.userData.t==='t'?11:10)+(me?5:0)});
   M3.parts.forEach(o=>{const me=k&&o.userData.ks.includes(k);o.material.emissive.setHex(me?ac:0);o.material.emissiveIntensity=me?.45:0;const f=k&&!me;if(o.material.transparent!==!!f){o.material.transparent=!!f;o.material.needsUpdate=true}o.material.opacity=f?.38:1});
 }
