@@ -43,11 +43,6 @@ h1{font-size:16px;font-weight:600;margin:0;line-height:1.3}.top p{margin:0;font-
 #tabs button{flex:none;background:none;border:0;border-right:1px solid var(--line);margin:0;padding:0 13px}
 #tabs button.on{background:var(--soft);box-shadow:inset 0 -3px var(--acc);font-weight:600}
 
-/* resultados clave */
-#keys{display:grid;grid-template-columns:repeat(4,auto);border-bottom:1px solid var(--line)}
-#keys div{padding:7px 10px;border-right:1px solid var(--line);color:var(--mut);font-size:13px}#keys div:last-child{border:0}
-#keys b{display:block;color:var(--ink);font-size:17px;font-weight:600;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
-
 /* paneles pegados: los títulos y las filas llegan hasta el borde */
 .tab{padding:0 var(--pad)}
 .tab h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -112,15 +107,14 @@ svg{display:block}svg text{fill:var(--ink);font-size:11px}
 :root{--pad:14px}
 .top{grid-template-columns:1fr auto auto;padding:8px 4px 8px var(--pad)}h1{font-size:18px}
 #tema{grid-column:3}#modes{grid-column:2;grid-row:1;margin:0 8px 0 0;padding:0}#modes button{padding:0 14px}
-#keys{grid-template-columns:repeat(4,1fr)}#keys div{padding:8px var(--pad)}#keys b{font-size:19px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
 .cols>*{background:var(--card)}.cols>.fig,#esq .cols>*{background:var(--fig)}
 .cols>*+*>h3:first-child{border-top:0}
 #datos .cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr}#datos .form{grid-column:2;grid-row:1/3}
 #t3d .cols,#wind .cols{grid-template-columns:minmax(0,1fr) minmax(290px,380px)}
 #con .cols{grid-template-columns:minmax(0,1fr) minmax(290px,400px)}
-#v3{height:clamp(420px,calc(100vh - 235px),860px);max-height:75vw;border:0}
-#cut svg{max-width:min(560px,calc(100vh - 230px))}
+#v3{height:clamp(420px,calc(100vh - 175px),860px);max-height:75vw;border:0}
+#cut svg{max-width:min(560px,calc(100vh - 170px))}
 #axial svg,#star svg,#starSum svg{max-width:min(620px,calc(100vh - 150px))}
 #dev svg{min-width:100%;height:auto}
 #guia .cols p,#guia .cols li{max-width:75ch}
@@ -131,7 +125,7 @@ textarea{height:260px}
 /* Pantalla táctil angosta mostrada como PC: la página se ve reducida, así que el texto va más grande */
 @media(min-width:900px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
 :root{--tap:60px}
-body,.mut,h3,table,.foot,#keys div,.top p,.leg{font-size:18px}h1{font-size:26px}#keys b{font-size:26px}.st,textarea{font-size:16px}
+body,.mut,h3,table,.foot,.top p,.leg{font-size:18px}h1{font-size:26px}.st,textarea{font-size:16px}
 .g input,.g select{font-size:19px}#ej table{font-size:15px}textarea{height:420px}
 #t3d .cols,#wind .cols,#con .cols{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
 #v3{height:620px}svg text{font-size:13px}#tema{width:64px}#tema svg{width:32px;height:32px}
@@ -144,7 +138,6 @@ body,.mut,h3,table,.foot,#keys div,.top p,.leg{font-size:18px}h1{font-size:26px}
 <div id="modes"><button data-m="dis" class="on">Diseñar</button><button data-m="reb">Rebobinar</button><button data-m="ej">Ejemplos</button></div>
 <button id="tema" onclick="TEMA.flip()"><svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg><svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button><script>TEMA.apply()</script></header>
 <div class="nav"><div id="tabs"><button data-t="datos" class="on">Datos</button><button data-t="t3d">3D</button><button data-t="wind">Animación</button><button data-t="esq">Esquema</button><button data-t="con">Conexiones</button><button data-t="res">Resultados</button><button data-t="guia">Guía</button></div></div>
-<div id="keys"></div>
 <div id="alert" class="out bad hide"></div>
 
 <section class="tab" id="datos">
@@ -944,16 +937,15 @@ function cut(){
   r.coils.forEach(k=>{if(r.conc&&r.lay===2){box(k.s,k.s+w,R1+4,R2,k.ph);box(k.e-w,k.e,R1+4,R2,k.ph)}else if(r.lay===2){box(k.s-w,k.s+w,R1+4,m,k.ph);box(k.e-w,k.e+w,m,R2,k.ph)}else{box(k.s-w,k.s+w,R1+4,R2,k.ph);box(k.e-w,k.e+w,R1+4,R2,k.ph)}});
   PH.forEach((h,i)=>s+=`<rect x="${158+i*56}" y="223" width="14" height="14" fill="var(--${h})"/><text x="${178+i*56}" y="235" style="font-size:15px">${NAME[h]}</text>`);
   $('cut').innerHTML=s+'</svg>';
-  $('keys').innerHTML=[[F(120*r.f/r.P,0),'rpm'],[r.Nb,'espiras'],[mode==='dis'?`${r.h>1?r.h+'×':''}AWG ${r.awg}`:`${r.h>1?r.h+'×':''}${F(r.d,2)} mm`,'hilo'],[F(r.kw,3),'factor kw']].map(([v,n])=>`<div><b>${v}</b>${n}</div>`).join('');
 }
 function update(){
   wasC=isC();paths();$('machN').textContent=isS()?'Síncrona: el rotor (imanes o excitación) impone el flujo. Fije la frecuencia según la velocidad: f = rpm·polos/120. B, rendimiento y cos φ sugeridos suponen imanes permanentes; en rotor bobinado use sus propios datos.':'Inducción: B sugerida según el número de polos. Rendimiento y cos φ son estimaciones iniciales.';
   S=calc();$('alert').classList.toggle('hide',!S.err);
-  if(S.err){$('alert').textContent=S.err;['cut','keys','mfW','mfH','mfK','mfTab','mfT','mfR','mfWho','quick','full','axial','axInfo','axHint','star','starSum','starK','dev','devH','tbl','wires','box','steps'].forEach(i=>$(i).innerHTML='');$('ficha').value='';if(T3)while(T3.root.children.length)T3.root.remove(T3.root.children[0]);return}
+  if(S.err){$('alert').textContent=S.err;['cut','mfW','mfH','mfK','mfTab','mfT','mfR','mfWho','quick','full','axial','axInfo','axHint','star','starSum','starK','dev','devH','tbl','wires','box','steps'].forEach(i=>$(i).innerHTML='');$('ficha').value='';if(T3)while(T3.root.children.length)T3.root.remove(T3.root.children[0]);return}
   cut();texts();grpList();dev();wires();build3();
 }
 let tab='datos';
-const markMode=()=>{const c=tab==='ej'?'ej':mode;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===c));for(const i of ['tabs','keys'])$(i).classList.toggle('hide',tab==='ej')};
+const markMode=()=>{const c=tab==='ej'?'ej':mode;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===c));$('tabs').classList.toggle('hide',tab==='ej')};
 function setMode(m){mode=m;
   markMode();
   $('fDis').classList.toggle('hide',m!=='dis');$('fReb').classList.toggle('hide',m!=='reb');
